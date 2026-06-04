@@ -93,16 +93,10 @@ User's answer: "${userAnswer}"
 
 Evaluate this answer for the given scenario and level. For Beginner level be extra encouraging. For Advanced level be more demanding about naturalness.`;
 
-  // Paid models first — used automatically once OpenRouter credits are loaded.
-  // Free-tier fallbacks ensure the app always works even with zero balance.
   const models = [
-    { id: "openai/gpt-4o-2024-11-20", retryOn429: false },
-    { id: "openai/gpt-4.1", retryOn429: false },
-    { id: "anthropic/claude-opus-4.8-fast", retryOn429: true },
-    { id: "openai/gpt-oss-20b:free", retryOn429: false },
-    { id: "google/gemma-4-31b-it:free", retryOn429: false },
-    { id: "qwen/qwen3-next-80b-a3b-instruct:free", retryOn429: false },
-    { id: "meta-llama/llama-3.2-3b-instruct:free", retryOn429: true },
+    { id: "meta-llama/llama-3.3-70b-instruct:free", retryOn429: false },
+    { id: "openai/gpt-oss-120b:free", retryOn429: false },
+    { id: "openai/gpt-oss-20b:free", retryOn429: true },
   ];
 
   let lastError: unknown;
