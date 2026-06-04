@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: learning
+    description: English learning operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /check-answer:
+    post:
+      operationId: checkAnswer
+      tags: [learning]
+      summary: Check a user's English answer with AI
+      description: Submits a user's answer to a scenario and returns AI feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckAnswerRequest"
+      responses:
+        "200":
+          description: AI feedback on the user's answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckAnswerResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +60,67 @@ components:
           type: string
       required:
         - status
-
+    CheckAnswerRequest:
+      type: object
+      properties:
+        scenario:
+          type: string
+          description: The English scenario description
+        userAnswer:
+          type: string
+          description: The user's English answer
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+          description: The user's English level
+      required:
+        - scenario
+        - userAnswer
+        - level
+    CheckAnswerResponse:
+      type: object
+      properties:
+        score:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Score from 1 to 10
+        corrected_sentence:
+          type: string
+          description: The grammatically corrected version
+        simpler_sentence:
+          type: string
+          description: A simpler way to say it
+        native_version:
+          type: string
+          description: How a native speaker would say it
+        explanation_pl:
+          type: string
+          description: Explanation in Polish
+        alternatives:
+          type: array
+          items:
+            type: string
+          description: Alternative phrasings
+        xp_gained:
+          type: integer
+          description: XP points earned
+        motivational_message:
+          type: string
+          description: Motivational message for the user
+      required:
+        - score
+        - corrected_sentence
+        - simpler_sentence
+        - native_version
+        - explanation_pl
+        - alternatives
+        - xp_gained
+        - motivational_message
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

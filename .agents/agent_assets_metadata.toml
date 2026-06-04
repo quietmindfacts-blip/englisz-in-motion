@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "_0oIkQ8jS6IgJMk-KDNhN"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "english-in-motion-app-icon"
