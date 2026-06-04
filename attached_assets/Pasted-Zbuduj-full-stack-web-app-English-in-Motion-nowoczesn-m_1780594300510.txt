@@ -1,0 +1,156 @@
+Zbuduj full-stack web app “English in Motion” – nowoczesną, motywującą aplikację do nauki angielskiego w krótkich sesjach (1–5 minut), mobile-first.
+
+NAJWAŻNIEJSZY CEL:
+Aplikacja ma wyglądać jak dopracowany, produktowy SaaS (np. Notion / Duolingo / Airbnb poziom UI), a NIE jak generowany automatycznie projekt. UI musi być czyste, spójne i zaprojektowane, nie “losowo wygenerowane”.
+
+STACK:
+- React (frontend)
+- Node.js + Express (backend)
+- OpenAI API (feedback)
+- LocalStorage na MVP
+- mobile-first
+
+---
+
+UI / UX (BARDZO WAŻNE):
+Zrób profesjonalny design system:
+- max 2 fonty
+- spójna paleta kolorów (neutral + 1 accent)
+- dużo whitespace
+- brak przypadkowych gradientów
+- brak “bootstrap look”
+- brak przesadzonych animacji
+- brak emoji overload
+- brak chaosu wizualnego
+
+Styl:
+- minimalistyczny SaaS / mobile app premium
+- inspirowane: Notion, Duolingo (clean), Airbnb UI, Linear
+- wszystko ma być wyrównane i konsekwentne
+- komponenty mają wyglądać jak zaprojektowane, nie wygenerowane
+
+---
+
+NAJWAŻNIEJSZA KONCEPCJA:
+User wybiera poziom:
+- Beginner
+- Intermediate
+- Advanced
+
+Potem robi krótkie scenki z życia (real-life English), wpisuje odpowiedź i dostaje AI feedback + progres + motywację.
+
+---
+
+FUNKCJONALNOŚCI MVP:
+
+1. HOME:
+- czysty layout
+- “Start 2-minute session” (primary CTA)
+- wybór poziomu (segmented control, nie dropdown)
+- streak + XP (minimalistycznie)
+- daily challenge
+- 4–6 kategorii jako clean cards
+
+2. SESSION FLOW:
+- jedna scenka na ekranie
+- input na odpowiedź
+- submit button
+- natychmiastowy feedback
+
+3. AI FEEDBACK:
+Backend endpoint:
+POST /api/check-answer
+
+Zwraca:
+- score (1–10)
+- corrected_sentence
+- simpler_sentence
+- native_version
+- explanation_pl
+- alternatives
+- xp_gained
+- motivational_message
+
+AI ma działać jak coach, nie egzamin.
+
+---
+
+4. PROGRESS:
+- streak (prosty licznik)
+- XP
+- level
+- historia błędów
+- zapis scenek
+
+---
+
+5. SYSTEM SCENEK:
+Real-life, naturalne sytuacje:
+- bus ticket
+- ask directions
+- shopping
+- restaurant order
+- ask price
+- small talk
+- ask for help
+
+Każda scenka ma być krótka, realistyczna i bez sztucznego języka.
+
+---
+
+6. LEVEL SYSTEM:
+Beginner:
+- bardzo proste zdania
+- dużo podpowiedzi
+
+Intermediate:
+- naturalne zdania
+- poprawa gramatyki i naturalności
+
+Advanced:
+- native-like English
+- natural flow, krótkie zdania
+
+---
+
+7. UX FLOW:
+- 0 zbędnych ekranów
+- max 2 kliknięcia do startu sesji
+- szybka odpowiedź → szybki feedback
+- zero przeładowania UI
+
+---
+
+8. ZABRONIONE W UI:
+- brak losowych kolorowych komponentów
+- brak “AI generated look”
+- brak przesadnych ikon i emoji
+- brak chaosu layoutu
+- brak skomplikowanych dashboardów
+- brak social features
+
+---
+
+9. BACKEND:
+Express API:
+POST /api/check-answer
+Body:
+{
+  scenario,
+  userAnswer,
+  level
+}
+
+---
+
+10. OUTPUT:
+- działająca aplikacja
+- czysty, spójny UI
+- struktura projektu
+- instrukcja uruchomienia
+
+PRIORYTET:
+1. UX i wygląd premium (najważniejsze)
+2. działające MVP
+3. AI feedback
+4. progres i motywacja
