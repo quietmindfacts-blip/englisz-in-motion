@@ -1,0 +1,544 @@
+import React, { useState, useRef, useCallback } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Platform,
+  Keyboard,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Feather } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
+import * as Haptics from "expo-haptics";
+
+import { useColors } from "@/hooks/useColors";
+import { useApp } from "@/context/AppContext";
+import { SCENARIOS } from "@/constants/scenarios";
+import { useCheckAnswer } from "@workspace/api-client-react";
+
+type Phase = "input" | "loading" | "feedback";
+
+export default function SessionScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { scenarioId } = useLocalSearchParams<{ scenarioId: string }>();
+  const { level, addSession } = useApp();
+
+  const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0]!;
+  const promptText = scenario.levels[level];
+
+  const [answer, setAnswer] = useState("");
+  const [phase, setPhase] = useState<Phase>("input");
+  const [feedback, setFeedback] = useState<any>(null);
+  const inputRef = useRef<TextInput>(null);
+
+  const checkAnswerMutation = useCheckAnswer();
+
+  const handleSubmit = useCallback(async () => {
+    if (!answer.trim()) return;
+    Keyboard.dismiss();
+    setPhase("loading");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    checkAnswerMutation.mutate(
+      {
+        data: {
+          scenario: promptText,
+          userAnswer: answer.trim(),
+          level,
+        },
+      },
+      {
+        onSuccess: (data) => {
+          setFeedback(data);
+          setPhase("feedback");
+          addSession({
+            scenario: promptText,
+            userAnswer: answer.trim(),
+            correctedSentence: data.corrected_sentence,
+            score: data.score,
+            xpGained: data.xp_gained,
+            level,
+          });
+          Haptics.notificationAsync(
+            data.score >= 7
+              ? Haptics.NotificationFeedbackType.Success
+              : Haptics.NotificationFeedbackType.Warning
+          );
+        },
+        onError: () => {
+          setPhase("input");
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        },
+      }
+    );
+  }, [answer, promptText, level, addSession, checkAnswerMutation]);
+
+  const handleNext = useCallback(() => {
+    setAnswer("");
+    setFeedback(null);
+    setPhase("input");
+    router.back();
+  }, []);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const s = styles(colors);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {/* Nav */}
+      <View style={[s.nav, { paddingTop: topPad + 12 }]}>
+        <TouchableOpacity onPress={() => router.back()} style={s.backBtn} activeOpacity={0.7}>
+          <Feather name="arrow-left" size={20} color={colors.foreground} />
+        </TouchableOpacity>
+        <Text style={s.navTitle}>{scenario.situation}</Text>
+        <View style={{ width: 36 }} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ padding: 20, paddingBottom: bottomPad + 100 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Category tag */}
+        <View style={s.tagRow}>
+          <Feather name={scenario.categoryIcon as any} size={13} color={colors.mutedForeground} />
+          <Text style={s.tag}>{scenario.category}</Text>
+        </View>
+
+        {/* Prompt card */}
+        <View style={s.promptCard}>
+          <Text style={s.promptLabel}>Your task</Text>
+          <Text style={s.promptText}>{promptText}</Text>
+          {scenario.hint && phase === "input" && (
+            <View style={s.hintRow}>
+              <Feather name="info" size={12} color={colors.primary} />
+              <Text style={s.hintText}>{scenario.hint}</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Input phase */}
+        {phase === "input" && (
+          <View style={s.inputSection}>
+            <Text style={s.inputLabel}>Your answer in English</Text>
+            <TextInput
+              ref={inputRef}
+              style={s.textInput}
+              value={answer}
+              onChangeText={setAnswer}
+              placeholder="Type your answer here..."
+              placeholderTextColor={colors.mutedForeground}
+              multiline
+              autoFocus
+              returnKeyType="default"
+              blurOnSubmit={false}
+            />
+            <TouchableOpacity
+              style={[s.submitBtn, !answer.trim() && s.submitBtnDisabled]}
+              onPress={handleSubmit}
+              disabled={!answer.trim()}
+              activeOpacity={0.85}
+            >
+              <Text style={s.submitBtnText}>Check my answer</Text>
+              <Feather name="arrow-right" size={16} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Loading */}
+        {phase === "loading" && (
+          <View style={s.loadingBox}>
+            <ActivityIndicator color={colors.primary} size="large" />
+            <Text style={s.loadingText}>Analysing your answer...</Text>
+          </View>
+        )}
+
+        {/* Feedback */}
+        {phase === "feedback" && feedback && (
+          <FeedbackView feedback={feedback} colors={colors} onNext={handleNext} />
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function ScoreBar({ score, colors }: { score: number; colors: any }) {
+  const color =
+    score >= 8 ? colors.success : score >= 5 ? colors.warning : colors.destructive;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 16 }}>
+      <View
+        style={{
+          width: 52,
+          height: 52,
+          borderRadius: 26,
+          backgroundColor: color + "20",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Text
+          style={{ fontSize: 22, fontFamily: "Inter_700Bold", color }}
+        >{score}</Text>
+      </View>
+      <View style={{ flex: 1 }}>
+        <View
+          style={{
+            height: 8,
+            backgroundColor: colors.muted,
+            borderRadius: 4,
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              width: `${score * 10}%`,
+              height: 8,
+              backgroundColor: color,
+              borderRadius: 4,
+            }}
+          />
+        </View>
+        <Text
+          style={{
+            fontSize: 11,
+            color: colors.mutedForeground,
+            fontFamily: "Inter_400Regular",
+            marginTop: 4,
+          }}
+        >
+          {score}/10
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function FeedbackItem({
+  label,
+  text,
+  accent,
+  colors,
+}: {
+  label: string;
+  text: string;
+  accent?: string;
+  colors: any;
+}) {
+  return (
+    <View
+      style={{
+        backgroundColor: accent ? accent + "12" : colors.muted,
+        borderRadius: 10,
+        padding: 14,
+        marginBottom: 10,
+        borderLeftWidth: accent ? 3 : 0,
+        borderLeftColor: accent ?? "transparent",
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 11,
+          fontFamily: "Inter_600SemiBold",
+          color: accent ?? colors.mutedForeground,
+          marginBottom: 4,
+          textTransform: "uppercase",
+          letterSpacing: 0.5,
+        }}
+      >
+        {label}
+      </Text>
+      <Text
+        style={{
+          fontSize: 15,
+          fontFamily: "Inter_400Regular",
+          color: colors.foreground,
+          lineHeight: 22,
+        }}
+      >
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+function FeedbackView({
+  feedback,
+  colors,
+  onNext,
+}: {
+  feedback: any;
+  colors: any;
+  onNext: () => void;
+}) {
+  return (
+    <View style={{ marginTop: 8 }}>
+      {/* Score */}
+      <ScoreBar score={feedback.score} colors={colors} />
+
+      {/* XP */}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 6,
+          marginBottom: 20,
+          backgroundColor: colors.successLight,
+          borderRadius: 8,
+          padding: 10,
+        }}
+      >
+        <Feather name="zap" size={14} color={colors.success} />
+        <Text
+          style={{
+            fontSize: 14,
+            fontFamily: "Inter_600SemiBold",
+            color: colors.success,
+          }}
+        >
+          +{feedback.xp_gained} XP earned
+        </Text>
+      </View>
+
+      {/* Motivational message */}
+      <Text
+        style={{
+          fontSize: 15,
+          fontFamily: "Inter_500Medium",
+          color: colors.foreground,
+          marginBottom: 20,
+          lineHeight: 22,
+        }}
+      >
+        {feedback.motivational_message}
+      </Text>
+
+      {/* Feedback items */}
+      <FeedbackItem
+        label="Corrected"
+        text={feedback.corrected_sentence}
+        accent={colors.primary}
+        colors={colors}
+      />
+      <FeedbackItem
+        label="Native version"
+        text={feedback.native_version}
+        accent={colors.success}
+        colors={colors}
+      />
+      <FeedbackItem
+        label="Simpler version"
+        text={feedback.simpler_sentence}
+        colors={colors}
+      />
+      <FeedbackItem
+        label="Explanation"
+        text={feedback.explanation_pl}
+        colors={colors}
+      />
+
+      {/* Alternatives */}
+      {feedback.alternatives?.length > 0 && (
+        <View
+          style={{
+            backgroundColor: colors.muted,
+            borderRadius: 10,
+            padding: 14,
+            marginBottom: 10,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 11,
+              fontFamily: "Inter_600SemiBold",
+              color: colors.mutedForeground,
+              marginBottom: 8,
+              textTransform: "uppercase",
+              letterSpacing: 0.5,
+            }}
+          >
+            Alternatives
+          </Text>
+          {feedback.alternatives.map((alt: string, i: number) => (
+            <View
+              key={i}
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap: 8,
+                marginBottom: 4,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.primary,
+                  fontFamily: "Inter_600SemiBold",
+                  marginTop: 2,
+                }}
+              >
+                {i + 1}.
+              </Text>
+              <Text
+                style={{
+                  fontSize: 15,
+                  fontFamily: "Inter_400Regular",
+                  color: colors.foreground,
+                  flex: 1,
+                  lineHeight: 22,
+                }}
+              >
+                {alt}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      <TouchableOpacity
+        style={{
+          backgroundColor: colors.foreground,
+          borderRadius: 12,
+          paddingVertical: 16,
+          alignItems: "center",
+          marginTop: 8,
+        }}
+        onPress={onNext}
+        activeOpacity={0.85}
+      >
+        <Text
+          style={{
+            fontSize: 16,
+            fontFamily: "Inter_600SemiBold",
+            color: colors.background,
+          }}
+        >
+          Done
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+const styles = (colors: ReturnType<typeof useColors>) =>
+  StyleSheet.create({
+    nav: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingBottom: 12,
+      backgroundColor: colors.background,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    backBtn: {
+      width: 36,
+      height: 36,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    navTitle: {
+      flex: 1,
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+      textAlign: "center",
+    },
+    tagRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 14,
+    },
+    tag: {
+      fontSize: 12,
+      fontFamily: "Inter_500Medium",
+      color: colors.mutedForeground,
+      textTransform: "capitalize",
+    },
+    promptCard: {
+      backgroundColor: colors.navy,
+      borderRadius: colors.radius,
+      padding: 20,
+      marginBottom: 24,
+    },
+    promptLabel: {
+      fontSize: 11,
+      fontFamily: "Inter_600SemiBold",
+      color: "rgba(255,255,255,0.5)",
+      textTransform: "uppercase",
+      letterSpacing: 0.8,
+      marginBottom: 8,
+    },
+    promptText: {
+      fontSize: 18,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+      lineHeight: 26,
+    },
+    hintRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 12,
+    },
+    hintText: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: "rgba(79,142,247,0.9)",
+    },
+    inputSection: {
+      gap: 12,
+    },
+    inputLabel: {
+      fontSize: 13,
+      fontFamily: "Inter_500Medium",
+      color: colors.mutedForeground,
+    },
+    textInput: {
+      backgroundColor: colors.card,
+      borderRadius: colors.radius,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 16,
+      fontSize: 16,
+      fontFamily: "Inter_400Regular",
+      color: colors.foreground,
+      minHeight: 100,
+      textAlignVertical: "top",
+    },
+    submitBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      backgroundColor: colors.primary,
+      borderRadius: colors.radius,
+      paddingVertical: 16,
+    },
+    submitBtnDisabled: {
+      opacity: 0.45,
+    },
+    submitBtnText: {
+      fontSize: 16,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
+    },
+    loadingBox: {
+      alignItems: "center",
+      paddingVertical: 48,
+      gap: 16,
+    },
+    loadingText: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: colors.mutedForeground,
+    },
+  });
