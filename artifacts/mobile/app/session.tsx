@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,7 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
+  Animated,
   Platform,
   Keyboard,
 } from "react-native";
@@ -21,6 +21,133 @@ import { SCENARIOS } from "@/constants/scenarios";
 import { useCheckAnswer } from "@workspace/api-client-react";
 
 type Phase = "input" | "loading" | "feedback";
+
+const LOADING_MESSAGES = [
+  "Analysing your answer...",
+  "Checking grammar...",
+  "Finding natural alternatives...",
+  "Almost there...",
+];
+
+function LoadingView({ colors }: { colors: any }) {
+  const [msgIndex, setMsgIndex] = useState(0);
+  const [slowWarning, setSlowWarning] = useState(false);
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 25000,
+      useNativeDriver: false,
+    }).start();
+
+    const msgInterval = setInterval(() => {
+      setMsgIndex((i) => (i + 1) % LOADING_MESSAGES.length);
+    }, 3000);
+
+    const slowTimer = setTimeout(() => setSlowWarning(true), 40000);
+
+    return () => {
+      clearInterval(msgInterval);
+      clearTimeout(slowTimer);
+      progress.stopAnimation();
+    };
+  }, []);
+
+  const barWidth = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["2%", "92%"],
+  });
+
+  return (
+    <View style={{ alignItems: "center", paddingVertical: 40, paddingHorizontal: 4 }}>
+      <View
+        style={{
+          width: "100%",
+          height: 4,
+          backgroundColor: colors.muted,
+          borderRadius: 2,
+          overflow: "hidden",
+          marginBottom: 32,
+        }}
+      >
+        <Animated.View
+          style={{
+            height: 4,
+            width: barWidth,
+            backgroundColor: colors.primary,
+            borderRadius: 2,
+          }}
+        />
+      </View>
+
+      <View
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: 28,
+          backgroundColor: colors.primary + "15",
+          alignItems: "center",
+          justifyContent: "center",
+          marginBottom: 20,
+        }}
+      >
+        <Feather name="cpu" size={24} color={colors.primary} />
+      </View>
+
+      <Text
+        style={{
+          fontSize: 16,
+          fontFamily: "Inter_500Medium",
+          color: colors.foreground,
+          textAlign: "center",
+          marginBottom: 8,
+        }}
+      >
+        {LOADING_MESSAGES[msgIndex]}
+      </Text>
+
+      <Text
+        style={{
+          fontSize: 13,
+          fontFamily: "Inter_400Regular",
+          color: colors.mutedForeground,
+          textAlign: "center",
+        }}
+      >
+        AI is reviewing your English
+      </Text>
+
+      {slowWarning && (
+        <View
+          style={{
+            marginTop: 24,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            backgroundColor: colors.warning + "15",
+            borderRadius: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+          }}
+        >
+          <Feather name="clock" size={14} color={colors.warning} />
+          <Text
+            style={{
+              fontSize: 13,
+              fontFamily: "Inter_400Regular",
+              color: colors.warning,
+              flex: 1,
+              lineHeight: 18,
+            }}
+          >
+            This is taking longer than usual... still working!
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
 
 
 export default function SessionScreen() {
@@ -172,12 +299,7 @@ export default function SessionScreen() {
         )}
 
         {/* Loading */}
-        {phase === "loading" && (
-          <View style={s.loadingBox}>
-            <ActivityIndicator color={colors.primary} size="large" />
-            <Text style={s.loadingText}>Checking your answer...</Text>
-          </View>
-        )}
+        {phase === "loading" && <LoadingView colors={colors} />}
 
         {/* Feedback */}
         {phase === "feedback" && feedback && (
@@ -549,16 +671,6 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       fontSize: 16,
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
-    },
-    loadingBox: {
-      alignItems: "center",
-      paddingVertical: 48,
-      gap: 16,
-    },
-    loadingText: {
-      fontSize: 14,
-      fontFamily: "Inter_400Regular",
-      color: colors.mutedForeground,
     },
     errorBanner: {
       flexDirection: "row",
