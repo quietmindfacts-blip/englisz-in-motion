@@ -22,6 +22,7 @@ import { useCheckAnswer } from "@workspace/api-client-react";
 
 type Phase = "input" | "loading" | "feedback";
 
+
 export default function SessionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -34,6 +35,7 @@ export default function SessionScreen() {
   const [answer, setAnswer] = useState("");
   const [phase, setPhase] = useState<Phase>("input");
   const [feedback, setFeedback] = useState<any>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const inputRef = useRef<TextInput>(null);
 
   const checkAnswerMutation = useCheckAnswer();
@@ -70,8 +72,13 @@ export default function SessionScreen() {
               : Haptics.NotificationFeedbackType.Warning
           );
         },
-        onError: () => {
+        onError: (err: any) => {
           setPhase("input");
+          const msg =
+            err?.data?.error ??
+            err?.message ??
+            "Something went wrong. Please try again.";
+          setErrorMsg(msg);
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         },
       }
@@ -81,6 +88,7 @@ export default function SessionScreen() {
   const handleNext = useCallback(() => {
     setAnswer("");
     setFeedback(null);
+    setErrorMsg(null);
     setPhase("input");
     router.back();
   }, []);
@@ -124,6 +132,17 @@ export default function SessionScreen() {
           )}
         </View>
 
+        {/* Error banner */}
+        {errorMsg && phase === "input" && (
+          <View style={s.errorBanner}>
+            <Feather name="alert-circle" size={14} color={colors.destructive} />
+            <Text style={s.errorText}>{errorMsg}</Text>
+            <TouchableOpacity onPress={() => setErrorMsg(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Feather name="x" size={14} color={colors.destructive} />
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Input phase */}
         {phase === "input" && (
           <View style={s.inputSection}>
@@ -132,7 +151,7 @@ export default function SessionScreen() {
               ref={inputRef}
               style={s.textInput}
               value={answer}
-              onChangeText={setAnswer}
+              onChangeText={(t) => { setAnswer(t); if (errorMsg) setErrorMsg(null); }}
               placeholder="Type your answer here..."
               placeholderTextColor={colors.mutedForeground}
               multiline
@@ -156,7 +175,7 @@ export default function SessionScreen() {
         {phase === "loading" && (
           <View style={s.loadingBox}>
             <ActivityIndicator color={colors.primary} size="large" />
-            <Text style={s.loadingText}>Analysing your answer...</Text>
+            <Text style={s.loadingText}>Checking your answer...</Text>
           </View>
         )}
 
@@ -540,5 +559,23 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       fontSize: 14,
       fontFamily: "Inter_400Regular",
       color: colors.mutedForeground,
+    },
+    errorBanner: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 8,
+      backgroundColor: colors.destructive + "12",
+      borderWidth: 1,
+      borderColor: colors.destructive + "40",
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 14,
+    },
+    errorText: {
+      flex: 1,
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      color: colors.destructive,
+      lineHeight: 18,
     },
   });
