@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -36,10 +36,10 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { level, setLevel, xp, streak, currentLevel, xpProgress, xpToNextLevel, history } = useApp();
-  const [featuredScenarios] = useState(() => {
+  const featuredScenarios = useMemo(() => {
     const shuffled = [...SCENARIOS].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, 3);
-  });
+  }, []);
   const daily = getDailyScenario();
   const { greeting, emoji, subtitle } = getTimeGreeting();
 
@@ -159,12 +159,7 @@ export default function HomeScreen() {
       <View style={s.sectionHeader}>
         <Text style={s.sectionTitle}>Categories</Text>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
-        style={{ marginBottom: 4 }}
-      >
+      <View style={s.categoriesGrid}>
         {CATEGORIES.map((cat) => (
           <TouchableOpacity
             key={cat.id}
@@ -174,13 +169,13 @@ export default function HomeScreen() {
               router.push({ pathname: "/category", params: { categoryId: cat.id } })
             }
           >
-            <View style={s.categoryIcon}>
+            <View style={s.categoryIconBox}>
               <Feather name={cat.icon as any} size={20} color={colors.primary} />
             </View>
             <Text style={s.categoryLabel}>{cat.label}</Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
 
       {/* Practice Scenarios */}
       <View style={s.sectionHeader}>
@@ -389,8 +384,15 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       color: colors.primary,
       fontFamily: "Inter_600SemiBold",
     },
+    categoriesGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      paddingHorizontal: 20,
+      gap: 10,
+      marginBottom: 4,
+    },
     categoryCard: {
-      width: 88,
+      width: "30.5%",
       backgroundColor: colors.card,
       borderRadius: colors.radius,
       padding: 14,
@@ -399,7 +401,7 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       borderWidth: 1,
       borderColor: colors.border,
     },
-    categoryIcon: {
+    categoryIconBox: {
       width: 40,
       height: 40,
       borderRadius: 20,
