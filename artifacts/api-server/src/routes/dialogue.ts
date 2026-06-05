@@ -30,8 +30,8 @@ const SUMMARY_DEFAULTS = {
 };
 
 const MODELS = [
-  { id: "meta-llama/llama-3.3-70b-instruct:free", retryOn429: false },
-  { id: "openai/gpt-oss-120b:free", retryOn429: false },
+  { id: "google/gemma-4-31b-it:free", retryOn429: true },
+  { id: "meta-llama/llama-3.3-70b-instruct:free", retryOn429: true },
   { id: "openai/gpt-oss-20b:free", retryOn429: true },
 ];
 
