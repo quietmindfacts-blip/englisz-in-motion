@@ -53,10 +53,10 @@ function AiBubble({ text, colors }: { text: string; colors: any }) {
       >
         <Text
           style={{
-            fontSize: 15,
+            fontSize: 17,
             color: "#fff",
             fontFamily: "Inter_400Regular",
-            lineHeight: 22,
+            lineHeight: 24,
           }}
         >
           {text}
@@ -103,10 +103,10 @@ function UserBubble({ msg, colors }: { msg: UserMsg; colors: any }) {
         ) : (
           <Text
             style={{
-              fontSize: 15,
+              fontSize: 17,
               color: "#fff",
               fontFamily: "Inter_400Regular",
-              lineHeight: 22,
+              lineHeight: 24,
             }}
           >
             {msg.text}
@@ -129,10 +129,10 @@ function UserBubble({ msg, colors }: { msg: UserMsg; colors: any }) {
         >
           <Text
             style={{
-              fontSize: 12,
+              fontSize: 14,
               fontFamily: "Inter_400Regular",
               color: colors.foreground,
-              lineHeight: 17,
+              lineHeight: 20,
             }}
           >
             {isGood ? "✓ " : "💡 "}
@@ -141,7 +141,7 @@ function UserBubble({ msg, colors }: { msg: UserMsg; colors: any }) {
           {showCorrection && (
             <Text
               style={{
-                fontSize: 11,
+                fontSize: 13,
                 fontFamily: "Inter_500Medium",
                 color: colors.mutedForeground,
                 marginTop: 3,
@@ -267,12 +267,12 @@ function SummaryView({
       {/* Motivational */}
       <Text
         style={{
-          fontSize: 15,
+          fontSize: 17,
           fontFamily: "Inter_500Medium",
           color: colors.foreground,
           textAlign: "center",
           marginBottom: 20,
-          lineHeight: 22,
+          lineHeight: 24,
         }}
       >
         {summary.motivational_message}
@@ -303,10 +303,10 @@ function SummaryView({
         </Text>
         <Text
           style={{
-            fontSize: 15,
+            fontSize: 16,
             fontFamily: "Inter_400Regular",
             color: colors.foreground,
-            lineHeight: 22,
+            lineHeight: 23,
           }}
         >
           {summary.best_sentence}
@@ -338,10 +338,10 @@ function SummaryView({
         </Text>
         <Text
           style={{
-            fontSize: 15,
+            fontSize: 16,
             fontFamily: "Inter_400Regular",
             color: colors.foreground,
-            lineHeight: 22,
+            lineHeight: 23,
           }}
         >
           {summary.worst_sentence}
@@ -371,10 +371,10 @@ function SummaryView({
         </Text>
         <Text
           style={{
-            fontSize: 15,
+            fontSize: 16,
             fontFamily: "Inter_400Regular",
             color: colors.foreground,
-            lineHeight: 22,
+            lineHeight: 23,
           }}
         >
           {summary.main_tip}
@@ -596,7 +596,7 @@ export default function DialogueScreen() {
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={0}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
     >
       {/* Nav */}
       <View style={[s.nav, { paddingTop: topPad + 12 }]}>
@@ -865,16 +865,16 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       borderWidth: 1,
       borderColor: colors.border,
       paddingHorizontal: 16,
-      paddingVertical: 10,
-      fontSize: 15,
+      paddingVertical: 12,
+      fontSize: 17,
       fontFamily: "Inter_400Regular",
       color: colors.foreground,
       maxHeight: 100,
     },
     sendBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
       backgroundColor: colors.primary,
       alignItems: "center",
       justifyContent: "center",

@@ -321,12 +321,12 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       marginBottom: 12,
     },
     sectionTitle: {
-      fontSize: 16,
+      fontSize: 18,
       fontFamily: "Inter_600SemiBold",
       color: colors.foreground,
     },
     sectionSubtitle: {
-      fontSize: 12,
+      fontSize: 14,
       fontFamily: "Inter_400Regular",
       color: colors.mutedForeground,
       marginTop: 2,
@@ -395,16 +395,16 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       letterSpacing: 1,
     },
     dailySituation: {
-      fontSize: 13,
+      fontSize: 15,
       fontFamily: "Inter_400Regular",
       color: "rgba(255,255,255,0.6)",
       marginBottom: 4,
     },
     dailyPrompt: {
-      fontSize: 17,
+      fontSize: 20,
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
-      lineHeight: 24,
+      lineHeight: 28,
     },
     dailyFooter: {
       flexDirection: "row",
@@ -449,7 +449,7 @@ const styles = (colors: ReturnType<typeof useColors>) =>
     },
     levelChip: {
       flex: 1,
-      paddingVertical: 10,
+      paddingVertical: 14,
       borderRadius: 8,
       alignItems: "center",
       backgroundColor: colors.card,
@@ -461,7 +461,7 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       borderColor: colors.primary,
     },
     levelChipText: {
-      fontSize: 13,
+      fontSize: 15,
       fontFamily: "Inter_500Medium",
       color: colors.mutedForeground,
     },
@@ -495,7 +495,7 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       justifyContent: "center",
     },
     categoryLabel: {
-      fontSize: 11,
+      fontSize: 14,
       fontFamily: "Inter_500Medium",
       color: colors.foreground,
       textAlign: "center",
@@ -517,13 +517,13 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       flex: 1,
     },
     scenarioSituation: {
-      fontSize: 14,
+      fontSize: 16,
       fontFamily: "Inter_500Medium",
       color: colors.foreground,
       marginBottom: 2,
     },
     scenarioPrompt: {
-      fontSize: 12,
+      fontSize: 14,
       fontFamily: "Inter_400Regular",
       color: colors.mutedForeground,
     },

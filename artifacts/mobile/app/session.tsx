@@ -9,6 +9,7 @@ import {
   Animated,
   Platform,
   Keyboard,
+  KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -359,7 +360,11 @@ export default function SessionScreen() {
   const s = styles(colors);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+    >
       {/* Nav */}
       <View style={[s.nav, { paddingTop: topPad + 12 }]}>
         <TouchableOpacity onPress={() => router.back()} style={s.backBtn} activeOpacity={0.7}>
@@ -370,7 +375,7 @@ export default function SessionScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: bottomPad + 100 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: phase === "input" ? 24 : bottomPad + 60 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -438,34 +443,6 @@ export default function SessionScreen() {
           </View>
         )}
 
-        {/* Input phase */}
-        {phase === "input" && (
-          <View style={s.inputSection}>
-            <Text style={s.inputLabel}>Your answer in English</Text>
-            <TextInput
-              ref={inputRef}
-              style={s.textInput}
-              value={answer}
-              onChangeText={(t) => { setAnswer(t); if (errorMsg) setErrorMsg(null); }}
-              placeholder="Type your answer here..."
-              placeholderTextColor={colors.mutedForeground}
-              multiline
-              autoFocus
-              returnKeyType="default"
-              blurOnSubmit={false}
-            />
-            <TouchableOpacity
-              style={[s.submitBtn, !answer.trim() && s.submitBtnDisabled]}
-              onPress={handleSubmit}
-              disabled={!answer.trim()}
-              activeOpacity={0.85}
-            >
-              <Text style={s.submitBtnText}>Check my answer</Text>
-              <Feather name="arrow-right" size={16} color="#fff" />
-            </TouchableOpacity>
-          </View>
-        )}
-
         {/* Loading */}
         {phase === "loading" && <LoadingView colors={colors} />}
 
@@ -474,7 +451,34 @@ export default function SessionScreen() {
           <FeedbackView feedback={feedback} colors={colors} onNext={handleNext} speech={speech} />
         )}
       </ScrollView>
-    </View>
+
+      {/* Input — pinned above keyboard */}
+      {phase === "input" && (
+        <View style={[s.inputArea, { paddingBottom: bottomPad + 12 }]}>
+          <TextInput
+            ref={inputRef}
+            style={s.textInput}
+            value={answer}
+            onChangeText={(t) => { setAnswer(t); if (errorMsg) setErrorMsg(null); }}
+            placeholder="Type your answer here..."
+            placeholderTextColor={colors.mutedForeground}
+            multiline
+            autoFocus
+            returnKeyType="default"
+            blurOnSubmit={false}
+          />
+          <TouchableOpacity
+            style={[s.submitBtn, !answer.trim() && s.submitBtnDisabled]}
+            onPress={handleSubmit}
+            disabled={!answer.trim()}
+            activeOpacity={0.85}
+          >
+            <Text style={s.submitBtnText}>Check my answer</Text>
+            <Feather name="arrow-right" size={16} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      )}
+    </KeyboardAvoidingView>
   );
 }
 
@@ -570,10 +574,10 @@ function FeedbackItem({
       </Text>
       <Text
         style={{
-          fontSize: 15,
+          fontSize: 16,
           fontFamily: "Inter_400Regular",
           color: colors.foreground,
-          lineHeight: 22,
+          lineHeight: 23,
         }}
       >
         {text}
@@ -634,11 +638,11 @@ function FeedbackView({
       {/* Motivational message */}
       <Text
         style={{
-          fontSize: 15,
+          fontSize: 16,
           fontFamily: "Inter_500Medium",
           color: colors.foreground,
           marginBottom: 20,
-          lineHeight: 22,
+          lineHeight: 23,
         }}
       >
         {feedback.motivational_message}
@@ -730,11 +734,11 @@ function FeedbackView({
               </Text>
               <Text
                 style={{
-                  fontSize: 15,
+                  fontSize: 16,
                   fontFamily: "Inter_400Regular",
                   color: colors.foreground,
                   flex: 1,
-                  lineHeight: 22,
+                  lineHeight: 23,
                 }}
               >
                 {alt}
@@ -800,7 +804,7 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       marginBottom: 14,
     },
     tag: {
-      fontSize: 12,
+      fontSize: 14,
       fontFamily: "Inter_500Medium",
       color: colors.mutedForeground,
       textTransform: "capitalize",
@@ -820,17 +824,17 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       marginBottom: 8,
     },
     promptText: {
-      fontSize: 18,
+      fontSize: 22,
       fontFamily: "Inter_600SemiBold",
       color: "#fff",
-      lineHeight: 26,
+      lineHeight: 30,
     },
     promptSituation: {
-      fontSize: 12,
+      fontSize: 16,
       fontFamily: "Inter_400Regular",
       color: "rgba(255,255,255,0.45)",
       marginBottom: 10,
-      lineHeight: 17,
+      lineHeight: 22,
     },
     promptListenBtn: {
       flexDirection: "row",
@@ -864,7 +868,7 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       marginBottom: 12,
     },
     hintsLabel: {
-      fontSize: 11,
+      fontSize: 13,
       fontFamily: "Inter_500Medium",
       color: colors.mutedForeground,
       marginBottom: 7,
@@ -880,20 +884,20 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       backgroundColor: colors.secondary,
       borderRadius: 6,
       paddingHorizontal: 10,
-      paddingVertical: 5,
+      paddingVertical: 7,
     },
     hintChipText: {
-      fontSize: 12,
+      fontSize: 14,
       fontFamily: "Inter_500Medium",
       color: colors.secondaryForeground,
     },
-    inputSection: {
+    inputArea: {
+      paddingHorizontal: 20,
+      paddingTop: 14,
       gap: 12,
-    },
-    inputLabel: {
-      fontSize: 13,
-      fontFamily: "Inter_500Medium",
-      color: colors.mutedForeground,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.background,
     },
     textInput: {
       backgroundColor: colors.card,
