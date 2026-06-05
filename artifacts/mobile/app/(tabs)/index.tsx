@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -14,8 +14,8 @@ import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 import { useApp, Level } from "@/context/AppContext";
 import {
+  SCENARIOS,
   CATEGORIES,
-  getRandomScenarios,
   getDailyScenario,
 } from "@/constants/scenarios";
 
@@ -25,15 +25,46 @@ const LEVELS: { id: Level; label: string; desc: string }[] = [
   { id: "advanced", label: "Advanced", desc: "Native-like English" },
 ];
 
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return { greeting: "Good morning", emoji: "👋", subtitle: "Ready for a quick session?" };
+  if (hour < 18) return { greeting: "Good afternoon", emoji: "☀️", subtitle: "Ready for a quick session?" };
+  return { greeting: "Good evening", emoji: "🌙", subtitle: "Ready for a quick session?" };
+}
+
 export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { level, setLevel, xp, streak, currentLevel, xpProgress, xpToNextLevel } = useApp();
-  const [featuredScenarios] = useState(() => getRandomScenarios(3));
+  const { level, setLevel, xp, streak, currentLevel, xpProgress, xpToNextLevel, history } = useApp();
+  const [featuredScenarios] = useState(() => {
+    const shuffled = [...SCENARIOS].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 3);
+  });
   const daily = getDailyScenario();
+  const { greeting, emoji, subtitle } = getTimeGreeting();
+
+  const todayStr = new Date().toISOString().split("T")[0]!;
+
+  const completedToday = useMemo(
+    () =>
+      new Set(
+        history
+          .filter((h) => h.date.startsWith(todayStr))
+          .map((h) => h.scenario)
+      ),
+    [history, todayStr]
+  );
+
+  const handleRandomScenario = useCallback(() => {
+    const unseen = SCENARIOS.filter(
+      (s) => !Object.values(s.levels).some((prompt) => completedToday.has(prompt))
+    );
+    const pool = unseen.length > 0 ? unseen : SCENARIOS;
+    const sc = pool[Math.floor(Math.random() * pool.length)]!;
+    router.push({ pathname: "/session", params: { scenarioId: sc.id } });
+  }, [completedToday]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-
   const s = styles(colors);
 
   return (
@@ -44,9 +75,11 @@ export default function HomeScreen() {
     >
       {/* Header */}
       <View style={[s.header, { paddingTop: topPad + 16 }]}>
-        <View>
-          <Text style={s.headerGreeting}>Good day</Text>
-          <Text style={s.headerTitle}>English in Motion</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={s.headerGreeting}>
+            {greeting} {emoji}
+          </Text>
+          <Text style={s.headerSubtitle}>{subtitle}</Text>
         </View>
         <View style={s.streakBadge}>
           <Feather name="zap" size={14} color={colors.warning} />
@@ -95,19 +128,14 @@ export default function HomeScreen() {
         </View>
       </TouchableOpacity>
 
-      {/* Quick Start */}
+      {/* Random Scenario */}
       <TouchableOpacity
-        style={[s.startButton, { marginHorizontal: 20, marginTop: 16 }]}
+        style={[s.randomButton, { marginHorizontal: 20, marginTop: 12 }]}
         activeOpacity={0.88}
-        onPress={() =>
-          router.push({
-            pathname: "/session",
-            params: { scenarioId: featuredScenarios[0]?.id ?? daily.id },
-          })
-        }
+        onPress={handleRandomScenario}
       >
-        <Feather name="play" size={18} color={colors.primaryForeground} />
-        <Text style={s.startButtonText}>Start 2-minute session</Text>
+        <Feather name="shuffle" size={17} color={colors.primary} />
+        <Text style={s.randomButtonText}>Random scenario</Text>
       </TouchableOpacity>
 
       {/* Level Selector */}
@@ -156,7 +184,7 @@ export default function HomeScreen() {
         ))}
       </ScrollView>
 
-      {/* Featured Scenarios */}
+      {/* Practice Scenarios */}
       <View style={s.sectionHeader}>
         <Text style={s.sectionTitle}>Practice Scenarios</Text>
       </View>
@@ -195,16 +223,15 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       paddingBottom: 8,
     },
     headerGreeting: {
-      fontSize: 13,
-      color: colors.mutedForeground,
-      fontFamily: "Inter_400Regular",
-      letterSpacing: 0.3,
-    },
-    headerTitle: {
-      fontSize: 22,
+      fontSize: 24,
       fontFamily: "Inter_700Bold",
       color: colors.foreground,
-      marginTop: 2,
+      marginBottom: 2,
+    },
+    headerSubtitle: {
+      fontSize: 14,
+      fontFamily: "Inter_400Regular",
+      color: colors.mutedForeground,
     },
     streakBadge: {
       flexDirection: "row",
@@ -321,19 +348,21 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    startButton: {
+    randomButton: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      backgroundColor: colors.primary,
+      backgroundColor: "transparent",
       borderRadius: colors.radius,
-      paddingVertical: 16,
+      paddingVertical: 14,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
     },
-    startButtonText: {
-      fontSize: 16,
+    randomButtonText: {
+      fontSize: 15,
       fontFamily: "Inter_600SemiBold",
-      color: colors.primaryForeground,
+      color: colors.primary,
     },
     levelRow: {
       flexDirection: "row",
