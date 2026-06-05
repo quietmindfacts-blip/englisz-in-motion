@@ -15,6 +15,8 @@ import { Feather } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 
+import * as Speech from "expo-speech";
+
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/context/AppContext";
 import { SCENARIOS } from "@/constants/scenarios";
@@ -150,6 +152,125 @@ function LoadingView({ colors }: { colors: any }) {
 }
 
 
+function useSpeech() {
+  const [speakingText, setSpeakingText] = useState<string | null>(null);
+
+  const speak = useCallback(
+    (text: string) => {
+      if (speakingText === text) {
+        Speech.stop();
+        setSpeakingText(null);
+      } else {
+        Speech.stop();
+        Speech.speak(text, {
+          language: "en-US",
+          pitch: 1.0,
+          rate: 0.9,
+          onDone: () => setSpeakingText(null),
+          onStopped: () => setSpeakingText(null),
+          onError: () => setSpeakingText(null),
+        });
+        setSpeakingText(text);
+      }
+    },
+    [speakingText]
+  );
+
+  const stop = useCallback(() => {
+    Speech.stop();
+    setSpeakingText(null);
+  }, []);
+
+  return { speak, stop, speakingText };
+}
+
+function ListenButton({
+  text,
+  speak,
+  stop,
+  speakingText,
+  big = false,
+  colors,
+}: {
+  text: string;
+  speak: (t: string) => void;
+  stop: () => void;
+  speakingText: string | null;
+  big?: boolean;
+  colors: any;
+}) {
+  const isActive = speakingText === text;
+
+  if (big) {
+    return (
+      <TouchableOpacity
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          backgroundColor: isActive ? colors.success + "25" : colors.success + "15",
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: colors.success + "50",
+          paddingVertical: 14,
+          marginBottom: 12,
+        }}
+        onPress={() => (isActive ? stop() : speak(text))}
+        activeOpacity={0.8}
+      >
+        <Feather
+          name={isActive ? "volume-x" : "volume-2"}
+          size={18}
+          color={colors.success}
+        />
+        <Text
+          style={{
+            fontSize: 15,
+            fontFamily: "Inter_600SemiBold",
+            color: colors.success,
+          }}
+        >
+          {isActive ? "Stop" : "Listen to native version"}
+        </Text>
+      </TouchableOpacity>
+    );
+  }
+
+  return (
+    <TouchableOpacity
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        backgroundColor: isActive ? colors.primary + "20" : colors.muted,
+        borderRadius: 6,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        alignSelf: "flex-start",
+        marginTop: 8,
+      }}
+      onPress={() => (isActive ? stop() : speak(text))}
+      activeOpacity={0.7}
+    >
+      <Feather
+        name={isActive ? "volume-x" : "volume-2"}
+        size={12}
+        color={isActive ? colors.primary : colors.mutedForeground}
+      />
+      <Text
+        style={{
+          fontSize: 11,
+          fontFamily: "Inter_500Medium",
+          color: isActive ? colors.primary : colors.mutedForeground,
+        }}
+      >
+        {isActive ? "Stop" : "Listen"}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 export default function SessionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -164,6 +285,7 @@ export default function SessionScreen() {
   const [feedback, setFeedback] = useState<any>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const inputRef = useRef<TextInput>(null);
+  const speech = useSpeech();
 
   const checkAnswerMutation = useCheckAnswer();
 
@@ -254,6 +376,24 @@ export default function SessionScreen() {
           ) : null}
           <Text style={s.promptLabel}>Your task</Text>
           <Text style={s.promptText}>{promptText}</Text>
+          <TouchableOpacity
+            style={s.promptListenBtn}
+            onPress={() =>
+              speech.speakingText === promptText
+                ? speech.stop()
+                : speech.speak(promptText)
+            }
+            activeOpacity={0.75}
+          >
+            <Feather
+              name={speech.speakingText === promptText ? "volume-x" : "volume-2"}
+              size={13}
+              color={speech.speakingText === promptText ? "#fff" : "rgba(255,255,255,0.55)"}
+            />
+            <Text style={s.promptListenText}>
+              {speech.speakingText === promptText ? "Stop" : "Listen"}
+            </Text>
+          </TouchableOpacity>
           {scenario.pressure && phase === "input" && (
             <View style={s.hintRow}>
               <Feather name="alert-circle" size={12} color="rgba(255,140,100,0.9)" />
@@ -320,7 +460,7 @@ export default function SessionScreen() {
 
         {/* Feedback */}
         {phase === "feedback" && feedback && (
-          <FeedbackView feedback={feedback} colors={colors} onNext={handleNext} />
+          <FeedbackView feedback={feedback} colors={colors} onNext={handleNext} speech={speech} />
         )}
       </ScrollView>
     </View>
@@ -383,11 +523,15 @@ function FeedbackItem({
   label,
   text,
   accent,
+  speakable,
+  speech,
   colors,
 }: {
   label: string;
   text: string;
   accent?: string;
+  speakable?: boolean;
+  speech?: ReturnType<typeof useSpeech>;
   colors: any;
 }) {
   return (
@@ -423,6 +567,15 @@ function FeedbackItem({
       >
         {text}
       </Text>
+      {speakable && speech && (
+        <ListenButton
+          text={text}
+          speak={speech.speak}
+          stop={speech.stop}
+          speakingText={speech.speakingText}
+          colors={colors}
+        />
+      )}
     </View>
   );
 }
@@ -431,10 +584,12 @@ function FeedbackView({
   feedback,
   colors,
   onNext,
+  speech,
 }: {
   feedback: any;
   colors: any;
   onNext: () => void;
+  speech: ReturnType<typeof useSpeech>;
 }) {
   return (
     <View style={{ marginTop: 8 }}>
@@ -478,22 +633,40 @@ function FeedbackView({
         {feedback.motivational_message}
       </Text>
 
+      {/* Big listen button — native version */}
+      {feedback.native_version && (
+        <ListenButton
+          text={feedback.native_version}
+          speak={speech.speak}
+          stop={speech.stop}
+          speakingText={speech.speakingText}
+          big
+          colors={colors}
+        />
+      )}
+
       {/* Feedback items */}
       <FeedbackItem
         label="Corrected"
         text={feedback.corrected_sentence}
         accent={colors.primary}
+        speakable
+        speech={speech}
         colors={colors}
       />
       <FeedbackItem
         label="Native version"
         text={feedback.native_version}
         accent={colors.success}
+        speakable
+        speech={speech}
         colors={colors}
       />
       <FeedbackItem
         label="Simpler version"
         text={feedback.simpler_sentence}
+        speakable
+        speech={speech}
         colors={colors}
       />
       <FeedbackItem
@@ -647,6 +820,22 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       color: "rgba(255,255,255,0.45)",
       marginBottom: 10,
       lineHeight: 17,
+    },
+    promptListenBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      alignSelf: "flex-start",
+      marginTop: 12,
+      backgroundColor: "rgba(255,255,255,0.1)",
+      borderRadius: 6,
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+    },
+    promptListenText: {
+      fontSize: 12,
+      fontFamily: "Inter_500Medium",
+      color: "rgba(255,255,255,0.7)",
     },
     hintRow: {
       flexDirection: "row",
