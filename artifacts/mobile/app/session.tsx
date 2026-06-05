@@ -157,7 +157,7 @@ export default function SessionScreen() {
   const { level, addSession } = useApp();
 
   const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0]!;
-  const promptText = scenario.levels[level];
+  const promptText = scenario.goal;
 
   const [answer, setAnswer] = useState("");
   const [phase, setPhase] = useState<Phase>("input");
@@ -249,15 +249,32 @@ export default function SessionScreen() {
 
         {/* Prompt card */}
         <View style={s.promptCard}>
+          {scenario.situation ? (
+            <Text style={s.promptSituation}>{scenario.situation}</Text>
+          ) : null}
           <Text style={s.promptLabel}>Your task</Text>
           <Text style={s.promptText}>{promptText}</Text>
-          {scenario.hint && phase === "input" && (
+          {scenario.pressure && phase === "input" && (
             <View style={s.hintRow}>
-              <Feather name="info" size={12} color={colors.primary} />
-              <Text style={s.hintText}>{scenario.hint}</Text>
+              <Feather name="alert-circle" size={12} color="rgba(255,140,100,0.9)" />
+              <Text style={s.hintText}>{scenario.pressure}</Text>
             </View>
           )}
         </View>
+
+        {/* Vocabulary hints */}
+        {phase === "input" && scenario.vocabularyHints?.length > 0 && (
+          <View style={s.hintsRow}>
+            <Text style={s.hintsLabel}>Helpful words</Text>
+            <View style={s.hintChips}>
+              {scenario.vocabularyHints.map((hint, i) => (
+                <View key={i} style={s.hintChip}>
+                  <Text style={s.hintChipText}>{hint}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
 
         {/* Error banner */}
         {errorMsg && phase === "input" && (
@@ -624,6 +641,13 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       color: "#fff",
       lineHeight: 26,
     },
+    promptSituation: {
+      fontSize: 12,
+      fontFamily: "Inter_400Regular",
+      color: "rgba(255,255,255,0.45)",
+      marginBottom: 10,
+      lineHeight: 17,
+    },
     hintRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -633,7 +657,35 @@ const styles = (colors: ReturnType<typeof useColors>) =>
     hintText: {
       fontSize: 13,
       fontFamily: "Inter_400Regular",
-      color: "rgba(79,142,247,0.9)",
+      color: "rgba(255,160,100,0.9)",
+      flex: 1,
+    },
+    hintsRow: {
+      marginBottom: 12,
+    },
+    hintsLabel: {
+      fontSize: 11,
+      fontFamily: "Inter_500Medium",
+      color: colors.mutedForeground,
+      marginBottom: 7,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+    },
+    hintChips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+    },
+    hintChip: {
+      backgroundColor: colors.secondary,
+      borderRadius: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+    },
+    hintChipText: {
+      fontSize: 12,
+      fontFamily: "Inter_500Medium",
+      color: colors.secondaryForeground,
     },
     inputSection: {
       gap: 12,

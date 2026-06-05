@@ -63,9 +63,9 @@ export default function CategoryScreen() {
                 <Feather name={item.categoryIcon as any} size={18} color={colors.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={s.situation}>{item.situation}</Text>
+                <Text style={s.situation}>{item.title}</Text>
                 <Text style={s.prompt} numberOfLines={2}>
-                  {item.levels[level]}
+                  {item.goal}
                 </Text>
               </View>
               <Feather name="chevron-right" size={16} color={colors.mutedForeground} />

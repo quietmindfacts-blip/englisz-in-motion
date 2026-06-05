@@ -56,9 +56,7 @@ export default function HomeScreen() {
   );
 
   const handleRandomScenario = useCallback(() => {
-    const unseen = SCENARIOS.filter(
-      (s) => !Object.values(s.levels).some((prompt) => completedToday.has(prompt))
-    );
+    const unseen = SCENARIOS.filter((s) => !completedToday.has(s.goal));
     const pool = unseen.length > 0 ? unseen : SCENARIOS;
     const sc = pool[Math.floor(Math.random() * pool.length)]!;
     router.push({ pathname: "/session", params: { scenarioId: sc.id } });
@@ -118,8 +116,8 @@ export default function HomeScreen() {
         <View style={s.dailyBadge}>
           <Text style={s.dailyBadgeText}>TODAY</Text>
         </View>
-        <Text style={s.dailySituation}>{daily.situation}</Text>
-        <Text style={s.dailyPrompt}>{daily.prompt}</Text>
+        <Text style={s.dailySituation}>{daily.title}</Text>
+        <Text style={s.dailyPrompt}>{daily.goal}</Text>
         <View style={s.dailyFooter}>
           <Text style={s.dailyCategory}>{daily.category}</Text>
           <View style={s.dailyArrow}>
@@ -201,8 +199,8 @@ export default function HomeScreen() {
             <View style={s.scenarioLeft}>
               <Feather name={sc.categoryIcon as any} size={16} color={colors.mutedForeground} />
               <View style={{ flex: 1 }}>
-                <Text style={s.scenarioSituation}>{sc.situation}</Text>
-                <Text style={s.scenarioPrompt} numberOfLines={1}>{sc.prompt}</Text>
+                <Text style={s.scenarioSituation}>{sc.title}</Text>
+                <Text style={s.scenarioPrompt} numberOfLines={1}>{sc.goal}</Text>
               </View>
             </View>
             <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
