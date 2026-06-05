@@ -51,6 +51,56 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /check-dialogue-turn:
+    post:
+      operationId: checkDialogueTurn
+      tags: [learning]
+      summary: Check a single dialogue turn with AI
+      description: Evaluates the user's response for one dialogue turn and returns quick feedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckDialogueTurnRequest"
+      responses:
+        "200":
+          description: Quick AI feedback on the dialogue turn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckDialogueTurnResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /dialogue-summary:
+    post:
+      operationId: dialogueSummary
+      tags: [learning]
+      summary: Get a full dialogue summary
+      description: Evaluates all 5 dialogue turns and returns a full conversation summary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DialogueSummaryRequest"
+      responses:
+        "200":
+          description: Full dialogue summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DialogueSummaryResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -116,6 +166,116 @@ components:
         - explanation_pl
         - alternatives
         - xp_gained
+        - motivational_message
+    CheckDialogueTurnRequest:
+      type: object
+      properties:
+        aiLine:
+          type: string
+          description: What the AI character said
+        userAnswer:
+          type: string
+          description: The user's English response
+        turnNumber:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: Which turn this is (1-5)
+        character:
+          type: string
+          description: The AI character name (e.g. Hotel receptionist)
+        dialogueContext:
+          type: string
+          description: The overall dialogue setting description
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+      required:
+        - aiLine
+        - userAnswer
+        - turnNumber
+        - character
+        - dialogueContext
+        - level
+    CheckDialogueTurnResponse:
+      type: object
+      properties:
+        quick_tip:
+          type: string
+          description: One short tip in Polish
+        corrected:
+          type: string
+          description: Corrected and natural version of the user's answer
+        score:
+          type: integer
+          minimum: 1
+          maximum: 10
+        xp:
+          type: integer
+          description: XP earned for this turn
+      required:
+        - quick_tip
+        - corrected
+        - score
+        - xp
+    DialogueSummaryRequest:
+      type: object
+      properties:
+        character:
+          type: string
+        setting:
+          type: string
+        level:
+          type: string
+          enum: [beginner, intermediate, advanced]
+        turns:
+          type: array
+          items:
+            $ref: "#/components/schemas/DialogueSummaryTurn"
+      required:
+        - character
+        - setting
+        - level
+        - turns
+    DialogueSummaryTurn:
+      type: object
+      properties:
+        aiLine:
+          type: string
+        userAnswer:
+          type: string
+        score:
+          type: integer
+      required:
+        - aiLine
+        - userAnswer
+        - score
+    DialogueSummaryResponse:
+      type: object
+      properties:
+        overall_score:
+          type: number
+          description: Average score across all turns
+        best_sentence:
+          type: string
+          description: The user's best sentence
+        worst_sentence:
+          type: string
+          description: The user's weakest sentence
+        main_tip:
+          type: string
+          description: Most important tip in Polish
+        total_xp:
+          type: integer
+          description: Total XP earned in the dialogue
+        motivational_message:
+          type: string
+      required:
+        - overall_score
+        - best_sentence
+        - worst_sentence
+        - main_tip
+        - total_xp
         - motivational_message
     ErrorResponse:
       type: object

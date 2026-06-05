@@ -22,6 +22,10 @@ import type {
 import type {
   CheckAnswerRequest,
   CheckAnswerResponse,
+  CheckDialogueTurnRequest,
+  CheckDialogueTurnResponse,
+  DialogueSummaryRequest,
+  DialogueSummaryResponse,
   ErrorResponse,
   HealthStatus
 } from './api.schemas';
@@ -186,5 +190,149 @@ export const useCheckAnswer = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getCheckAnswerMutationOptions(options));
+    }
+
+export const getCheckDialogueTurnUrl = () => {
+
+
+
+
+  return `/api/check-dialogue-turn`
+}
+
+/**
+ * Evaluates the user's response for one dialogue turn and returns quick feedback
+ * @summary Check a single dialogue turn with AI
+ */
+export const checkDialogueTurn = async (checkDialogueTurnRequest: CheckDialogueTurnRequest, options?: RequestInit): Promise<CheckDialogueTurnResponse> => {
+
+  return customFetch<CheckDialogueTurnResponse>(getCheckDialogueTurnUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      checkDialogueTurnRequest,)
+  }
+);}
+
+
+
+
+export const getCheckDialogueTurnMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkDialogueTurn>>, TError,{data: BodyType<CheckDialogueTurnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkDialogueTurn>>, TError,{data: BodyType<CheckDialogueTurnRequest>}, TContext> => {
+
+const mutationKey = ['checkDialogueTurn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkDialogueTurn>>, {data: BodyType<CheckDialogueTurnRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkDialogueTurn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckDialogueTurnMutationResult = NonNullable<Awaited<ReturnType<typeof checkDialogueTurn>>>
+    export type CheckDialogueTurnMutationBody = BodyType<CheckDialogueTurnRequest>
+    export type CheckDialogueTurnMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Check a single dialogue turn with AI
+ */
+export const useCheckDialogueTurn = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkDialogueTurn>>, TError,{data: BodyType<CheckDialogueTurnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof checkDialogueTurn>>,
+        TError,
+        {data: BodyType<CheckDialogueTurnRequest>},
+        TContext
+      > => {
+      return useMutation(getCheckDialogueTurnMutationOptions(options));
+    }
+
+export const getDialogueSummaryUrl = () => {
+
+
+
+
+  return `/api/dialogue-summary`
+}
+
+/**
+ * Evaluates all 5 dialogue turns and returns a full conversation summary
+ * @summary Get a full dialogue summary
+ */
+export const dialogueSummary = async (dialogueSummaryRequest: DialogueSummaryRequest, options?: RequestInit): Promise<DialogueSummaryResponse> => {
+
+  return customFetch<DialogueSummaryResponse>(getDialogueSummaryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      dialogueSummaryRequest,)
+  }
+);}
+
+
+
+
+export const getDialogueSummaryMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dialogueSummary>>, TError,{data: BodyType<DialogueSummaryRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof dialogueSummary>>, TError,{data: BodyType<DialogueSummaryRequest>}, TContext> => {
+
+const mutationKey = ['dialogueSummary'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof dialogueSummary>>, {data: BodyType<DialogueSummaryRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  dialogueSummary(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DialogueSummaryMutationResult = NonNullable<Awaited<ReturnType<typeof dialogueSummary>>>
+    export type DialogueSummaryMutationBody = BodyType<DialogueSummaryRequest>
+    export type DialogueSummaryMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Get a full dialogue summary
+ */
+export const useDialogueSummary = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dialogueSummary>>, TError,{data: BodyType<DialogueSummaryRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof dialogueSummary>>,
+        TError,
+        {data: BodyType<DialogueSummaryRequest>},
+        TContext
+      > => {
+      return useMutation(getDialogueSummaryMutationOptions(options));
     }
 

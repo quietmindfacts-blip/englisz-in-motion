@@ -43,3 +43,57 @@ export const CheckAnswerResponse = zod.object({
 })
 
 
+/**
+ * Evaluates the user's response for one dialogue turn and returns quick feedback
+ * @summary Check a single dialogue turn with AI
+ */
+export const checkDialogueTurnBodyTurnNumberMax = 5;
+
+
+
+export const CheckDialogueTurnBody = zod.object({
+  "aiLine": zod.string().describe('What the AI character said'),
+  "userAnswer": zod.string().describe('The user\'s English response'),
+  "turnNumber": zod.number().min(1).max(checkDialogueTurnBodyTurnNumberMax).describe('Which turn this is (1-5)'),
+  "character": zod.string().describe('The AI character name (e.g. Hotel receptionist)'),
+  "dialogueContext": zod.string().describe('The overall dialogue setting description'),
+  "level": zod.enum(['beginner', 'intermediate', 'advanced'])
+})
+
+export const checkDialogueTurnResponseScoreMax = 10;
+
+
+
+export const CheckDialogueTurnResponse = zod.object({
+  "quick_tip": zod.string().describe('One short tip in Polish'),
+  "corrected": zod.string().describe('Corrected and natural version of the user\'s answer'),
+  "score": zod.number().min(1).max(checkDialogueTurnResponseScoreMax),
+  "xp": zod.number().describe('XP earned for this turn')
+})
+
+
+/**
+ * Evaluates all 5 dialogue turns and returns a full conversation summary
+ * @summary Get a full dialogue summary
+ */
+export const DialogueSummaryBody = zod.object({
+  "character": zod.string(),
+  "setting": zod.string(),
+  "level": zod.enum(['beginner', 'intermediate', 'advanced']),
+  "turns": zod.array(zod.object({
+  "aiLine": zod.string(),
+  "userAnswer": zod.string(),
+  "score": zod.number()
+}))
+})
+
+export const DialogueSummaryResponse = zod.object({
+  "overall_score": zod.number().describe('Average score across all turns'),
+  "best_sentence": zod.string().describe('The user\'s best sentence'),
+  "worst_sentence": zod.string().describe('The user\'s weakest sentence'),
+  "main_tip": zod.string().describe('Most important tip in Polish'),
+  "total_xp": zod.number().describe('Total XP earned in the dialogue'),
+  "motivational_message": zod.string()
+})
+
+

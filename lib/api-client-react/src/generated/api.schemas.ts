@@ -53,6 +53,83 @@ export interface CheckAnswerResponse {
   motivational_message: string;
 }
 
+export type CheckDialogueTurnRequestLevel = typeof CheckDialogueTurnRequestLevel[keyof typeof CheckDialogueTurnRequestLevel];
+
+
+export const CheckDialogueTurnRequestLevel = {
+  beginner: 'beginner',
+  intermediate: 'intermediate',
+  advanced: 'advanced',
+} as const;
+
+export interface CheckDialogueTurnRequest {
+  /** What the AI character said */
+  aiLine: string;
+  /** The user's English response */
+  userAnswer: string;
+  /**
+     * Which turn this is (1-5)
+     * @minimum 1
+     * @maximum 5
+     */
+  turnNumber: number;
+  /** The AI character name (e.g. Hotel receptionist) */
+  character: string;
+  /** The overall dialogue setting description */
+  dialogueContext: string;
+  level: CheckDialogueTurnRequestLevel;
+}
+
+export interface CheckDialogueTurnResponse {
+  /** One short tip in Polish */
+  quick_tip: string;
+  /** Corrected and natural version of the user's answer */
+  corrected: string;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  score: number;
+  /** XP earned for this turn */
+  xp: number;
+}
+
+export type DialogueSummaryRequestLevel = typeof DialogueSummaryRequestLevel[keyof typeof DialogueSummaryRequestLevel];
+
+
+export const DialogueSummaryRequestLevel = {
+  beginner: 'beginner',
+  intermediate: 'intermediate',
+  advanced: 'advanced',
+} as const;
+
+export interface DialogueSummaryTurn {
+  aiLine: string;
+  userAnswer: string;
+  score: number;
+}
+
+export interface DialogueSummaryRequest {
+  character: string;
+  setting: string;
+  level: DialogueSummaryRequestLevel;
+  turns: DialogueSummaryTurn[];
+}
+
+export interface DialogueSummaryResponse {
+  /** Average score across all turns */
+  overall_score: number;
+  /** The user's best sentence */
+  best_sentence: string;
+  /** The user's weakest sentence */
+  worst_sentence: string;
+  /** Most important tip in Polish */
+  main_tip: string;
+  /** Total XP earned in the dialogue */
+  total_xp: number;
+  motivational_message: string;
+}
+
 export interface ErrorResponse {
   error: string;
 }

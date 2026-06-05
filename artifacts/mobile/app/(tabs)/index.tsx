@@ -18,6 +18,7 @@ import {
   CATEGORIES,
   getDailyScenario,
 } from "@/constants/scenarios";
+import { DIALOGUES } from "@/constants/dialogues";
 
 const LEVELS: { id: Level; label: string; desc: string }[] = [
   { id: "beginner", label: "Beginner", desc: "Simple sentences & hints" },
@@ -202,6 +203,40 @@ export default function HomeScreen() {
           </TouchableOpacity>
         ))}
       </View>
+
+      {/* Full Conversations */}
+      <View style={s.sectionHeader}>
+        <Text style={s.sectionTitle}>Full Conversations</Text>
+        <Text style={s.sectionSubtitle}>Role-play with AI characters</Text>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 10 }}
+        style={{ marginBottom: 4 }}
+      >
+        {DIALOGUES.map((d) => (
+          <TouchableOpacity
+            key={d.id}
+            style={s.dialogueCard}
+            activeOpacity={0.85}
+            onPress={() =>
+              router.push({ pathname: "/dialogue", params: { dialogueId: d.id } })
+            }
+          >
+            <View style={s.dialogueCardTop}>
+              <Feather name="message-square" size={16} color={colors.primary} />
+              <Text style={s.dialogueCardCategory}>{d.category}</Text>
+            </View>
+            <Text style={s.dialogueCardTitle}>{d.title}</Text>
+            <Text style={s.dialogueCardCharacter}>{d.character}</Text>
+            <View style={s.dialogueCardFooter}>
+              <Text style={s.dialogueCardTurns}>5 turns</Text>
+              <Feather name="arrow-right" size={12} color={colors.mutedForeground} />
+            </View>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
     </ScrollView>
   );
 }
@@ -289,6 +324,56 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       fontSize: 16,
       fontFamily: "Inter_600SemiBold",
       color: colors.foreground,
+    },
+    sectionSubtitle: {
+      fontSize: 12,
+      fontFamily: "Inter_400Regular",
+      color: colors.mutedForeground,
+      marginTop: 2,
+    },
+    dialogueCard: {
+      width: 160,
+      backgroundColor: colors.card,
+      borderRadius: colors.radius,
+      padding: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      gap: 5,
+    },
+    dialogueCardTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginBottom: 2,
+    },
+    dialogueCardCategory: {
+      fontSize: 11,
+      fontFamily: "Inter_500Medium",
+      color: colors.primary,
+      textTransform: "uppercase",
+      letterSpacing: 0.4,
+    },
+    dialogueCardTitle: {
+      fontSize: 14,
+      fontFamily: "Inter_600SemiBold",
+      color: colors.foreground,
+      lineHeight: 19,
+    },
+    dialogueCardCharacter: {
+      fontSize: 12,
+      fontFamily: "Inter_400Regular",
+      color: colors.mutedForeground,
+    },
+    dialogueCardFooter: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: 6,
+    },
+    dialogueCardTurns: {
+      fontSize: 11,
+      fontFamily: "Inter_500Medium",
+      color: colors.mutedForeground,
     },
     dailyCard: {
       backgroundColor: colors.navy,
