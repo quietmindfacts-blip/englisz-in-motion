@@ -19,7 +19,9 @@ import * as Speech from "expo-speech";
 
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/context/AppContext";
+import { useVocabulary } from "@/context/VocabularyContext";
 import { SCENARIOS } from "@/constants/scenarios";
+import { scenarioVocabulary } from "@/constants/vocabulary";
 import { useCheckAnswer } from "@workspace/api-client-react";
 
 type Phase = "input" | "loading" | "feedback";
@@ -276,6 +278,7 @@ export default function SessionScreen() {
   const insets = useSafeAreaInsets();
   const { scenarioId } = useLocalSearchParams<{ scenarioId: string }>();
   const { level, addSession } = useApp();
+  const { addWeakWord } = useVocabulary();
 
   const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0]!;
   const promptText = scenario.goal;
@@ -315,6 +318,14 @@ export default function SessionScreen() {
             xpGained: data.xp_gained,
             level,
           });
+          if (data.score < 7) {
+            scenario.vocabularyHints.forEach((hint) => {
+              const vocabEntry = scenarioVocabulary.find((v) => v.word === hint);
+              if (vocabEntry) {
+                addWeakWord(vocabEntry.word, vocabEntry.translation, vocabEntry.category);
+              }
+            });
+          }
           Haptics.notificationAsync(
             data.score >= 7
               ? Haptics.NotificationFeedbackType.Success

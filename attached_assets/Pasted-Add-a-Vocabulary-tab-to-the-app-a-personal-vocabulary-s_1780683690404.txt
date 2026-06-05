@@ -1,0 +1,90 @@
+Add a Vocabulary tab to the app — a personal vocabulary system with two sections and two learning modes.
+1. Add "Vocabulary" to the bottom navigation bar as a third tab with a book icon, next to Home and Progress.
+2. Data structure — create vocabulary.ts with all words from the 20 scenarios:
+typescriptexport const scenarioVocabulary = [
+  { word: "ticket", translation: "bilet", category: "Transport", scenarioId: "bus-ticket" },
+  { word: "I'd like", translation: "chciałbym/chciałabym", category: "Transport", scenarioId: "bus-ticket" },
+  { word: "excuse me", translation: "przepraszam", category: "Transport", scenarioId: "bus-stop" },
+  { word: "city centre", translation: "centrum miasta", category: "Transport", scenarioId: "bus-stop" },
+  { word: "get off", translation: "wysiąść", category: "Transport", scenarioId: "bus-stop" },
+  { word: "train station", translation: "dworzec kolejowy", category: "Transport", scenarioId: "directions" },
+  { word: "how do I get to", translation: "jak dojść do", category: "Transport", scenarioId: "directions" },
+  { word: "how much", translation: "ile kosztuje", category: "Shopping", scenarioId: "price-check" },
+  { word: "do you have", translation: "czy macie", category: "Shopping", scenarioId: "ask-size" },
+  { word: "in stock", translation: "na stanie", category: "Shopping", scenarioId: "ask-size" },
+  { word: "refund", translation: "zwrot pieniędzy", category: "Shopping", scenarioId: "return-item" },
+  { word: "receipt", translation: "paragon", category: "Shopping", scenarioId: "return-item" },
+  { word: "faulty", translation: "wadliwy", category: "Shopping", scenarioId: "return-item" },
+  { word: "reservation", translation: "rezerwacja", category: "Travel", scenarioId: "hotel-checkin" },
+  { word: "check in", translation: "zameldować się", category: "Travel", scenarioId: "hotel-checkin" },
+  { word: "missing", translation: "brakujący/zaginiony", category: "Travel", scenarioId: "airport-lost-luggage" },
+  { word: "luggage", translation: "bagaż", category: "Travel", scenarioId: "airport-lost-luggage" },
+  { word: "flight number", translation: "numer lotu", category: "Travel", scenarioId: "airport-lost-luggage" },
+  { word: "recommend", translation: "polecać", category: "Travel", scenarioId: "tourist-info" },
+  { word: "must-see", translation: "obowiązkowe do zobaczenia", category: "Travel", scenarioId: "tourist-info" },
+  { word: "pick up", translation: "odebrać/zabrać", category: "Travel", scenarioId: "taxi-booking" },
+  { word: "I'd like to order", translation: "chciałbym zamówić", category: "Food", scenarioId: "order-food" },
+  { word: "bill", translation: "rachunek", category: "Food", scenarioId: "ask-bill" },
+  { word: "check", translation: "rachunek (US)", category: "Food", scenarioId: "ask-bill" },
+  { word: "flat white", translation: "kawa z mlekiem", category: "Food", scenarioId: "order-coffee" },
+  { word: "to go", translation: "na wynos", category: "Food", scenarioId: "order-coffee" },
+  { word: "allergic", translation: "uczulony", category: "Food", scenarioId: "food-allergy" },
+  { word: "contains", translation: "zawiera", category: "Food", scenarioId: "food-allergy" },
+  { word: "isn't it", translation: "prawda/czyż nie", category: "Everyday English", scenarioId: "small-talk" },
+  { word: "I didn't catch that", translation: "nie dosłyszałem", category: "Everyday English", scenarioId: "dont-understand" },
+  { word: "could you slow down", translation: "czy mógłbyś mówić wolniej", category: "Everyday English", scenarioId: "dont-understand" },
+  { word: "pardon", translation: "słucham/co?", category: "Everyday English", scenarioId: "ask-repeat" },
+  { word: "couldn't hear", translation: "nie słyszałem", category: "Everyday English", scenarioId: "ask-repeat" },
+  { word: "painkiller", translation: "środek przeciwbólowy", category: "Health", scenarioId: "pharmacy" },
+  { word: "sore throat", translation: "ból gardła", category: "Health", scenarioId: "doctor-symptoms" },
+  { word: "fever", translation: "gorączka", category: "Health", scenarioId: "doctor-symptoms" },
+  { word: "temperature", translation: "temperatura/gorączka", category: "Health", scenarioId: "doctor-symptoms" },
+  { word: "give me a hand", translation: "pomóż mi", category: "Everyday English", scenarioId: "ask-help" },
+]
+3. Personal weak words — save to AsyncStorage whenever:
+
+User gets score below 7 in a scenario → extract the vocabulary_tips word from AI response and save it
+User uses vocabulary hint chips during a scenario → mark that word as "looked up"
+
+Structure:
+typescriptinterface WeakWord {
+  word: string
+  translation: string
+  timesWrong: number
+  lastSeen: string
+  category: string
+}
+4. Vocabulary screen — two sections:
+Section A: "All Words"
+
+List of all 38 scenario words
+Filter by category (Transport / Shopping / Travel / Food / Everyday English / Health)
+Each row: English word → Polish translation → category tag
+Tap a word → expand to show example sentence from the scenario
+
+Section B: "Your Weak Words"
+
+Words saved from user mistakes
+Badge showing count e.g. "12 words to review"
+Each word shows: word, translation, times wrong (e.g. "missed 3 times")
+Sorted by most missed first
+
+5. Two learning modes — accessible from the Vocabulary screen:
+Mode A: Browse (default view described above)
+Mode B: Flashcards — button "Practice flashcards" at the top
+
+Show English word on front
+User taps to flip → sees Polish translation + example sentence
+Two buttons: "I knew it ✓" / "Still learning ✗"
+"I knew it" → removes from weak words after 3 correct in a row
+"Still learning" → increases timesWrong counter
+Progress bar showing X/total cards done
+Prioritizes weak words first, then all words
+
+6. UI:
+
+Clean, minimal — same style as rest of app
+Two tabs at top of Vocabulary screen: "All Words" | "Weak Words"
+Flashcard mode: full screen card, large text, smooth flip animation
+Category filter chips (scrollable horizontal row)
+
