@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 
@@ -252,7 +251,7 @@ function SummaryView({
           padding: 12,
         }}
       >
-        <Feather name="zap" size={16} color={colors.success} />
+        <Text style={{ fontSize: 16 }}>⚡</Text>
         <Text
           style={{
             fontSize: 16,
@@ -605,7 +604,7 @@ export default function DialogueScreen() {
           style={s.backBtn}
           activeOpacity={0.7}
         >
-          <Feather name="arrow-left" size={20} color={colors.foreground} />
+          <Text style={{ fontSize: 22, color: colors.foreground }}>←</Text>
         </TouchableOpacity>
         <Text style={s.navTitle} numberOfLines={1}>
           {dialogue.title}
@@ -663,7 +662,7 @@ export default function DialogueScreen() {
           {/* Character header */}
           <View style={s.characterHeader}>
             <View style={s.characterAvatar}>
-              <Feather name="user" size={18} color={colors.primary} />
+              <Text style={{ fontSize: 18 }}>👤</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.characterName}>{dialogue.character}</Text>
@@ -739,7 +738,7 @@ export default function DialogueScreen() {
                   {phase === "submitting" ? (
                     <ActivityIndicator size="small" color="#fff" />
                   ) : (
-                    <Feather name="send" size={18} color="#fff" />
+                    <Text style={{ fontSize: 18, color: "#fff" }}>→</Text>
                   )}
                 </TouchableOpacity>
               </View>

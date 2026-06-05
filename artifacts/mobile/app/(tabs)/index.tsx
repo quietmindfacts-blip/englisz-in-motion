@@ -8,7 +8,11 @@ import {
   Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
+const CATEGORY_ICON_EMOJI: Record<string, string> = {
+  navigation: "🚌", "shopping-bag": "🛍️", map: "✈️", coffee: "🍽️",
+  heart: "❤️", activity: "💬", briefcase: "💼", "book-open": "📖",
+  home: "🏠", globe: "🌍",
+};
 import { router } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
@@ -81,7 +85,7 @@ export default function HomeScreen() {
           <Text style={s.headerSubtitle}>{subtitle}</Text>
         </View>
         <View style={s.streakBadge}>
-          <Feather name="zap" size={14} color={colors.warning} />
+          <Text style={{ fontSize: 14 }}>⚡</Text>
           <Text style={s.streakText}>{streak}</Text>
         </View>
       </View>
@@ -122,7 +126,7 @@ export default function HomeScreen() {
         <View style={s.dailyFooter}>
           <Text style={s.dailyCategory}>{daily.category}</Text>
           <View style={s.dailyArrow}>
-            <Feather name="arrow-right" size={16} color={colors.primaryForeground} />
+            <Text style={{ fontSize: 18, color: colors.primaryForeground }}>→</Text>
           </View>
         </View>
       </TouchableOpacity>
@@ -133,7 +137,7 @@ export default function HomeScreen() {
         activeOpacity={0.88}
         onPress={handleRandomScenario}
       >
-        <Feather name="shuffle" size={17} color={colors.primary} />
+        <Text style={{ fontSize: 17 }}>🎲</Text>
         <Text style={s.randomButtonText}>Random scenario</Text>
       </TouchableOpacity>
 
@@ -171,7 +175,7 @@ export default function HomeScreen() {
             }
           >
             <View style={s.categoryIconBox}>
-              <Feather name={cat.icon as any} size={20} color={colors.primary} />
+              <Text style={{ fontSize: 20 }}>{CATEGORY_ICON_EMOJI[cat.icon] ?? "📌"}</Text>
             </View>
             <Text style={s.categoryLabel}>{cat.label}</Text>
           </TouchableOpacity>
@@ -193,13 +197,13 @@ export default function HomeScreen() {
             }
           >
             <View style={s.scenarioLeft}>
-              <Feather name={sc.categoryIcon as any} size={16} color={colors.mutedForeground} />
+              <Text style={{ fontSize: 16 }}>{CATEGORY_ICON_EMOJI[sc.categoryIcon] ?? "📌"}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={s.scenarioSituation}>{sc.title}</Text>
                 <Text style={s.scenarioPrompt} numberOfLines={1}>{sc.goal}</Text>
               </View>
             </View>
-            <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+            <Text style={{ fontSize: 18, color: colors.mutedForeground }}>›</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -225,14 +229,14 @@ export default function HomeScreen() {
             }
           >
             <View style={s.dialogueCardTop}>
-              <Feather name="message-square" size={16} color={colors.primary} />
+              <Text style={{ fontSize: 16 }}>💬</Text>
               <Text style={s.dialogueCardCategory}>{d.category}</Text>
             </View>
             <Text style={s.dialogueCardTitle}>{d.title}</Text>
             <Text style={s.dialogueCardCharacter}>{d.character}</Text>
             <View style={s.dialogueCardFooter}>
               <Text style={s.dialogueCardTurns}>5 turns</Text>
-              <Feather name="arrow-right" size={12} color={colors.mutedForeground} />
+              <Text style={{ fontSize: 14, color: colors.mutedForeground }}>→</Text>
             </View>
           </TouchableOpacity>
         ))}

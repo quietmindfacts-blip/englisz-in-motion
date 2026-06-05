@@ -10,7 +10,6 @@ import {
   Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 
 import { useColors } from "@/hooks/useColors";
 import { useVocabulary } from "@/context/VocabularyContext";
@@ -261,11 +260,9 @@ function WordRow({
             {item.category}
           </Text>
         </View>
-        <Feather
-          name={expanded ? "chevron-up" : "chevron-down"}
-          size={16}
-          color={colors.mutedForeground}
-        />
+        <Text style={{ fontSize: 16, color: colors.mutedForeground }}>
+          {expanded ? "˄" : "˅"}
+        </Text>
       </View>
       {expanded && (
         <View style={{ marginTop: 10, backgroundColor: colors.muted, borderRadius: 8, padding: 12 }}>
@@ -363,7 +360,7 @@ export default function VocabularyScreen() {
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <View style={{ paddingTop: topPad + 12, paddingHorizontal: 20, paddingBottom: 16, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
           <TouchableOpacity onPress={exitFlashcards} activeOpacity={0.7}>
-            <Feather name="x" size={22} color={colors.foreground} />
+            <Text style={{ fontSize: 22, color: colors.foreground }}>✕</Text>
           </TouchableOpacity>
           <Text style={{ flex: 1, fontSize: 17, fontFamily: "Inter_600SemiBold", color: colors.foreground }}>
             Flashcards
@@ -425,7 +422,7 @@ export default function VocabularyScreen() {
               paddingVertical: 8,
             }}
           >
-            <Feather name="layers" size={14} color="#fff" />
+            <Text style={{ fontSize: 14 }}>🃏</Text>
             <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#fff" }}>
               Flashcards
             </Text>

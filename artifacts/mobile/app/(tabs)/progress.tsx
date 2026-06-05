@@ -7,7 +7,6 @@ import {
   Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 
 import { useColors } from "@/hooks/useColors";
 import { useApp } from "@/context/AppContext";
@@ -39,21 +38,21 @@ export default function ProgressScreen() {
             {/* Stats row */}
             <View style={s.statsRow}>
               <StatBox
-                icon="zap"
+                emoji="🔥"
                 value={String(streak)}
                 label="Day streak"
                 color={colors.warning}
                 colors={colors}
               />
               <StatBox
-                icon="award"
+                emoji="⚡"
                 value={String(xp)}
                 label="Total XP"
                 color={colors.primary}
                 colors={colors}
               />
               <StatBox
-                icon="check-circle"
+                emoji="✓"
                 value={String(totalSessions)}
                 label="Sessions"
                 color={colors.success}
@@ -84,7 +83,7 @@ export default function ProgressScreen() {
         }
         ListEmptyComponent={
           <View style={s.empty}>
-            <Feather name="inbox" size={40} color={colors.mutedForeground} />
+            <Text style={{ fontSize: 40 }}>📥</Text>
             <Text style={s.emptyTitle}>No sessions yet</Text>
             <Text style={s.emptyText}>
               Complete your first session to see your progress here.
@@ -127,13 +126,13 @@ export default function ProgressScreen() {
 }
 
 function StatBox({
-  icon,
+  emoji,
   value,
   label,
   color,
   colors,
 }: {
-  icon: string;
+  emoji: string;
   value: string;
   label: string;
   color: string;
@@ -152,7 +151,7 @@ function StatBox({
         gap: 6,
       }}
     >
-      <Feather name={icon as any} size={20} color={color} />
+      <Text style={{ fontSize: 22, color }}>{emoji}</Text>
       <Text
         style={{
           fontSize: 22,

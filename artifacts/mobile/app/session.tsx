@@ -12,7 +12,11 @@ import {
   KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
+const CATEGORY_ICON_EMOJI: Record<string, string> = {
+  navigation: "🚌", "shopping-bag": "🛍️", map: "✈️", coffee: "🍽️",
+  heart: "❤️", activity: "💬", briefcase: "💼", "book-open": "📖",
+  home: "🏠", globe: "🌍", music: "🎵", camera: "📷",
+};
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 
@@ -97,7 +101,7 @@ function LoadingView({ colors }: { colors: any }) {
           marginBottom: 20,
         }}
       >
-        <Feather name="cpu" size={24} color={colors.primary} />
+        <Text style={{ fontSize: 28 }}>🤖</Text>
       </View>
 
       <Text
@@ -136,7 +140,7 @@ function LoadingView({ colors }: { colors: any }) {
             paddingVertical: 10,
           }}
         >
-          <Feather name="clock" size={14} color={colors.warning} />
+          <Text style={{ fontSize: 14 }}>⏰</Text>
           <Text
             style={{
               fontSize: 13,
@@ -222,11 +226,7 @@ function ListenButton({
         onPress={() => (isActive ? stop() : speak(text))}
         activeOpacity={0.8}
       >
-        <Feather
-          name={isActive ? "volume-x" : "volume-2"}
-          size={18}
-          color={colors.success}
-        />
+        <Text style={{ fontSize: 18 }}>{isActive ? "⏹" : "🔊"}</Text>
         <Text
           style={{
             fontSize: 15,
@@ -256,11 +256,7 @@ function ListenButton({
       onPress={() => (isActive ? stop() : speak(text))}
       activeOpacity={0.7}
     >
-      <Feather
-        name={isActive ? "volume-x" : "volume-2"}
-        size={12}
-        color={isActive ? colors.primary : colors.mutedForeground}
-      />
+      <Text style={{ fontSize: 12 }}>{isActive ? "⏹" : "🔊"}</Text>
       <Text
         style={{
           fontSize: 11,
@@ -368,7 +364,7 @@ export default function SessionScreen() {
       {/* Nav */}
       <View style={[s.nav, { paddingTop: topPad + 12 }]}>
         <TouchableOpacity onPress={() => router.back()} style={s.backBtn} activeOpacity={0.7}>
-          <Feather name="arrow-left" size={20} color={colors.foreground} />
+          <Text style={{ fontSize: 22, color: colors.foreground }}>←</Text>
         </TouchableOpacity>
         <Text style={s.navTitle}>{scenario.situation}</Text>
         <View style={{ width: 36 }} />
@@ -381,7 +377,7 @@ export default function SessionScreen() {
       >
         {/* Category tag */}
         <View style={s.tagRow}>
-          <Feather name={scenario.categoryIcon as any} size={13} color={colors.mutedForeground} />
+          <Text style={{ fontSize: 13 }}>{CATEGORY_ICON_EMOJI[scenario.categoryIcon] ?? "📌"}</Text>
           <Text style={s.tag}>{scenario.category}</Text>
         </View>
 
@@ -401,18 +397,16 @@ export default function SessionScreen() {
             }
             activeOpacity={0.75}
           >
-            <Feather
-              name={speech.speakingText === promptText ? "volume-x" : "volume-2"}
-              size={13}
-              color={speech.speakingText === promptText ? "#fff" : "rgba(255,255,255,0.55)"}
-            />
+            <Text style={{ fontSize: 13 }}>
+              {speech.speakingText === promptText ? "⏹" : "🔊"}
+            </Text>
             <Text style={s.promptListenText}>
               {speech.speakingText === promptText ? "Stop" : "Listen"}
             </Text>
           </TouchableOpacity>
           {scenario.pressure && phase === "input" && (
             <View style={s.hintRow}>
-              <Feather name="alert-circle" size={12} color="rgba(255,140,100,0.9)" />
+              <Text style={{ fontSize: 12 }}>⚠️</Text>
               <Text style={s.hintText}>{scenario.pressure}</Text>
             </View>
           )}
@@ -435,10 +429,10 @@ export default function SessionScreen() {
         {/* Error banner */}
         {errorMsg && phase === "input" && (
           <View style={s.errorBanner}>
-            <Feather name="alert-circle" size={14} color={colors.destructive} />
+            <Text style={{ fontSize: 14 }}>⚠️</Text>
             <Text style={s.errorText}>{errorMsg}</Text>
             <TouchableOpacity onPress={() => setErrorMsg(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Feather name="x" size={14} color={colors.destructive} />
+              <Text style={{ fontSize: 14, color: colors.destructive }}>✕</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -474,7 +468,7 @@ export default function SessionScreen() {
             activeOpacity={0.85}
           >
             <Text style={s.submitBtnText}>Check my answer</Text>
-            <Feather name="arrow-right" size={16} color="#fff" />
+            <Text style={{ fontSize: 16, color: "#fff" }}>→</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -623,7 +617,7 @@ function FeedbackView({
           padding: 10,
         }}
       >
-        <Feather name="zap" size={14} color={colors.success} />
+        <Text style={{ fontSize: 14 }}>⚡</Text>
         <Text
           style={{
             fontSize: 14,
