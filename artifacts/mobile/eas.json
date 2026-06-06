@@ -6,6 +6,9 @@
     "preview": {
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "npm_config_user_agent": "pnpm"
       }
     },
     "production": {
