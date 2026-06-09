@@ -18,12 +18,16 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Audio } from "expo-av";
+import {
+  ExpoSpeechRecognitionModule,
+  useSpeechRecognitionEvent,
+} from "expo-speech-recognition";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
 type Phase = "idle" | "recording" | "processing" | "speaking";
 type Message = { role: "user" | "assistant"; content: string };
-type ProcessingStep = "transcribing" | "thinking" | "synthesizing";
+type ProcessingStep = "thinking" | "synthesizing";
 
 const API_BASE = `https://${process.env.EXPO_PUBLIC_DOMAIN ?? ""}`;
 const MAX_HISTORY = 20;
@@ -36,7 +40,6 @@ const PHASE_LABEL: Record<Phase, string> = {
 };
 
 const STEP_LABEL: Record<ProcessingStep, string> = {
-  transcribing: "Transcribing…",
   thinking: "Thinking…",
   synthesizing: "Generating voice…",
 };
@@ -47,31 +50,25 @@ export default function VoiceConversationScreen() {
   const s = styles(colors);
 
   const [phase, setPhase] = useState<Phase>("idle");
-  const [step, setStep] = useState<ProcessingStep>("transcribing");
+  const [step, setStep] = useState<ProcessingStep>("thinking");
   const [messages, setMessages] = useState<Message[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [permissionGranted, setPermissionGranted] = useState(false);
 
-  const recordingRef = useRef<Audio.Recording | null>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const phaseRef = useRef<Phase>("idle");
   phaseRef.current = phase;
+  const transcriptRef = useRef("");
+  const messagesRef = useRef<Message[]>([]);
+  messagesRef.current = messages;
 
   const circleScale = useSharedValue(1);
   const circleOpacity = useSharedValue(1);
 
   useEffect(() => {
-    (async () => {
-      const { granted } = await Audio.requestPermissionsAsync();
-      setPermissionGranted(granted);
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-    })();
+    Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => {});
     return () => {
-      recordingRef.current?.stopAndUnloadAsync().catch(() => {});
+      ExpoSpeechRecognitionModule.stop();
       soundRef.current?.unloadAsync().catch(() => {});
     };
   }, []);
@@ -109,7 +106,10 @@ export default function VoiceConversationScreen() {
         true
       );
       circleOpacity.value = withRepeat(
-        withSequence(withTiming(0.6, { duration: 500 }), withTiming(1, { duration: 500 })),
+        withSequence(
+          withTiming(0.6, { duration: 500 }),
+          withTiming(1, { duration: 500 })
+        ),
         -1,
         true
       );
@@ -132,77 +132,8 @@ export default function VoiceConversationScreen() {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
   }, []);
 
-  const handlePressIn = useCallback(async () => {
-    if (!permissionGranted) {
-      setErrorMsg("Microphone permission not granted. Please allow it in settings.");
-      return;
-    }
-    if (phaseRef.current !== "idle") return;
-    setErrorMsg(null);
-    try {
-      await soundRef.current?.stopAsync().catch(() => {});
-      await soundRef.current?.unloadAsync().catch(() => {});
-      soundRef.current = null;
-
-      const recording = new Audio.Recording();
-      await recording.prepareToRecordAsync({
-        ...Audio.RecordingOptionsPresets.HIGH_QUALITY,
-        android: {
-          ...Audio.RecordingOptionsPresets.HIGH_QUALITY.android,
-          extension: ".m4a",
-          outputFormat: Audio.AndroidOutputFormat.MPEG_4,
-          audioEncoder: Audio.AndroidAudioEncoder.AAC,
-        },
-        ios: {
-          ...Audio.RecordingOptionsPresets.HIGH_QUALITY.ios,
-          extension: ".m4a",
-          outputFormat: Audio.IOSOutputFormat.MPEG4AAC,
-        },
-      });
-      await recording.startAsync();
-      recordingRef.current = recording;
-      setPhase("recording");
-    } catch (err: any) {
-      setErrorMsg("Could not start recording. Please try again.");
-    }
-  }, [permissionGranted]);
-
-  const handlePressOut = useCallback(async () => {
-    if (phaseRef.current !== "recording") return;
-    setPhase("processing");
-    const recording = recordingRef.current;
-    recordingRef.current = null;
-    if (!recording) return;
-
-    let uri: string | null = null;
-    try {
-      await recording.stopAndUnloadAsync();
-      uri = recording.getURI();
-    } catch {
-      setErrorMsg("Recording failed. Please try again.");
-      setPhase("idle");
-      return;
-    }
-
-    if (!uri) {
-      setErrorMsg("No audio recorded.");
-      setPhase("idle");
-      return;
-    }
-
-    try {
-      setStep("transcribing");
-      const formData = new FormData();
-      formData.append("audio", { uri, name: "audio.m4a", type: "audio/m4a" } as any);
-      const transcribeRes = await fetch(`${API_BASE}/api/voice/transcribe`, {
-        method: "POST",
-        body: formData,
-      });
-      if (!transcribeRes.ok) {
-        const e = await transcribeRes.json().catch(() => ({}));
-        throw new Error((e as any).error ?? "Transcription failed");
-      }
-      const { text } = (await transcribeRes.json()) as { text: string };
+  const processTranscript = useCallback(
+    async (text: string) => {
       if (!text.trim()) {
         setErrorMsg("Could not hear you. Please try again.");
         setPhase("idle");
@@ -212,54 +143,112 @@ export default function VoiceConversationScreen() {
       const userMsg: Message = { role: "user", content: text };
       appendMessage(userMsg);
 
-      setStep("thinking");
-      const updatedMessages = [...messages, userMsg].slice(-10);
-      const chatRes = await fetch(`${API_BASE}/api/voice/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: updatedMessages }),
-      });
-      if (!chatRes.ok) {
-        const e = await chatRes.json().catch(() => ({}));
-        throw new Error((e as any).error ?? "Chat failed");
-      }
-      const { reply } = (await chatRes.json()) as { reply: string };
-      const assistantMsg: Message = { role: "assistant", content: reply };
-      appendMessage(assistantMsg);
-
-      setStep("synthesizing");
-      const speakRes = await fetch(`${API_BASE}/api/voice/speak`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: reply }),
-      });
-      if (!speakRes.ok) {
-        const e = await speakRes.json().catch(() => ({}));
-        throw new Error((e as any).error ?? "Speech failed");
-      }
-      const { audio, mimeType } = (await speakRes.json()) as {
-        audio: string;
-        mimeType: string;
-      };
-
-      setPhase("speaking");
-      const { sound } = await Audio.Sound.createAsync({
-        uri: `data:${mimeType};base64,${audio}`,
-      });
-      soundRef.current = sound;
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (status.isLoaded && status.didJustFinish) {
-          sound.unloadAsync().catch(() => {});
-          soundRef.current = null;
-          setPhase("idle");
+      try {
+        setStep("thinking");
+        setPhase("processing");
+        const history = [...messagesRef.current, userMsg].slice(-10);
+        const chatRes = await fetch(`${API_BASE}/api/voice/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: history }),
+        });
+        if (!chatRes.ok) {
+          const e = await chatRes.json().catch(() => ({}));
+          throw new Error((e as any).error ?? "Chat failed");
         }
-      });
-      await sound.playAsync();
-    } catch (err: any) {
-      setErrorMsg(err?.message ?? "Something went wrong. Please try again.");
-      setPhase("idle");
+        const { reply } = (await chatRes.json()) as { reply: string };
+        const assistantMsg: Message = { role: "assistant", content: reply };
+        appendMessage(assistantMsg);
+
+        setStep("synthesizing");
+        const speakRes = await fetch(`${API_BASE}/api/voice/speak`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: reply }),
+        });
+        if (!speakRes.ok) {
+          const e = await speakRes.json().catch(() => ({}));
+          throw new Error((e as any).error ?? "Speech failed");
+        }
+        const { audio, mimeType } = (await speakRes.json()) as {
+          audio: string;
+          mimeType: string;
+        };
+
+        setPhase("speaking");
+        await soundRef.current?.unloadAsync().catch(() => {});
+        const { sound } = await Audio.Sound.createAsync({
+          uri: `data:${mimeType};base64,${audio}`,
+        });
+        soundRef.current = sound;
+        sound.setOnPlaybackStatusUpdate((status) => {
+          if (status.isLoaded && status.didJustFinish) {
+            sound.unloadAsync().catch(() => {});
+            soundRef.current = null;
+            setPhase("idle");
+          }
+        });
+        await sound.playAsync();
+      } catch (err: any) {
+        setErrorMsg(err?.message ?? "Something went wrong. Please try again.");
+        setPhase("idle");
+      }
+    },
+    [appendMessage]
+  );
+
+  useSpeechRecognitionEvent("result", (event) => {
+    const text = event.results[0]?.transcript ?? "";
+    transcriptRef.current = text;
+  });
+
+  useSpeechRecognitionEvent("end", () => {
+    if (phaseRef.current === "recording" || phaseRef.current === "processing") {
+      processTranscript(transcriptRef.current);
+      transcriptRef.current = "";
     }
-  }, [messages, appendMessage]);
+  });
+
+  useSpeechRecognitionEvent("error", (event) => {
+    const msg = event.message ?? "Speech recognition error";
+    if (
+      phaseRef.current === "recording" ||
+      phaseRef.current === "processing"
+    ) {
+      setErrorMsg(msg);
+      setPhase("idle");
+      transcriptRef.current = "";
+    }
+  });
+
+  const handlePressIn = useCallback(async () => {
+    if (phaseRef.current !== "idle") return;
+    setErrorMsg(null);
+    transcriptRef.current = "";
+
+    await soundRef.current?.stopAsync().catch(() => {});
+    await soundRef.current?.unloadAsync().catch(() => {});
+    soundRef.current = null;
+
+    const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!granted) {
+      setErrorMsg("Microphone permission not granted. Please allow it in settings.");
+      return;
+    }
+
+    ExpoSpeechRecognitionModule.start({
+      lang: "en-US",
+      continuous: false,
+      interimResults: true,
+    });
+    setPhase("recording");
+  }, []);
+
+  const handlePressOut = useCallback(() => {
+    if (phaseRef.current !== "recording") return;
+    setPhase("processing");
+    ExpoSpeechRecognitionModule.stop();
+  }, []);
 
   const circleColor =
     phase === "recording"
@@ -298,7 +287,7 @@ export default function VoiceConversationScreen() {
       >
         {visibleMessages.length === 0 && (
           <View style={s.emptyState}>
-            <Text style={[s.emptyEmoji]}>🎙️</Text>
+            <Text style={s.emptyEmoji}>🎙️</Text>
             <Text style={[s.emptyText, { color: colors.mutedForeground }]}>
               Hold the button below and speak English.{"\n"}
               Your AI tutor will respond!
@@ -323,7 +312,9 @@ export default function VoiceConversationScreen() {
                 s.bubbleText,
                 {
                   color:
-                    msg.role === "user" ? colors.primaryForeground : colors.foreground,
+                    msg.role === "user"
+                      ? colors.primaryForeground
+                      : colors.foreground,
                 },
               ]}
             >

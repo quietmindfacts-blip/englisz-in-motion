@@ -1,12 +1,7 @@
 import { Router } from "express";
-import multer from "multer";
-import OpenAI, { toFile } from "openai";
+import OpenAI from "openai";
 
 const router = Router();
-
-const whisperClient = new OpenAI({
-  apiKey: process.env["OPENAI_API_KEY"] ?? "missing",
-});
 
 const chatClient = new OpenAI({
   apiKey: process.env["OPENROUTER_API_KEY"] ?? "missing",
@@ -16,8 +11,6 @@ const chatClient = new OpenAI({
     "X-Title": "English in Motion",
   },
 });
-
-const upload = multer({ storage: multer.memoryStorage() });
 
 const ELEVENLABS_VOICE_ID = "21m00Tcm4TlvDq8ikWAM";
 
@@ -29,30 +22,6 @@ const CHAT_MODELS = [
   "meta-llama/llama-3.3-70b-instruct:free",
   "openai/gpt-oss-20b:free",
 ];
-
-router.post("/voice/transcribe", upload.single("audio"), async (req, res) => {
-  if (!req.file) {
-    res.status(400).json({ error: "No audio file provided" });
-    return;
-  }
-  if (!process.env["OPENAI_API_KEY"]) {
-    res.status(500).json({ error: "OPENAI_API_KEY is not configured" });
-    return;
-  }
-  try {
-    const fileObj = await toFile(req.file.buffer, "audio.m4a", {
-      type: req.file.mimetype || "audio/m4a",
-    });
-    const transcription = await whisperClient.audio.transcriptions.create({
-      file: fileObj,
-      model: "whisper-1",
-    });
-    res.json({ text: transcription.text });
-  } catch (err: any) {
-    req.log.error({ err }, "voice/transcribe failed");
-    res.status(500).json({ error: "Transcription failed. Check your OPENAI_API_KEY." });
-  }
-});
 
 router.post("/voice/chat", async (req, res) => {
   const { messages } = req.body as { messages: { role: string; content: string }[] };

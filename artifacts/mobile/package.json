@@ -57,6 +57,7 @@
   },
   "dependencies": {
     "expo-av": "^16.0.8",
-    "expo-speech": "^56.0.3"
+    "expo-speech": "^56.0.3",
+    "expo-speech-recognition": "^56.0.1"
   }
 }

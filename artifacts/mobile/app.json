@@ -29,7 +29,8 @@
       ],
       "expo-font",
       "expo-web-browser",
-      "expo-av"
+      "expo-av",
+      "expo-speech-recognition"
     ],
     "experiments": {
       "typedRoutes": true,
