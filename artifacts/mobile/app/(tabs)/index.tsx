@@ -141,6 +141,16 @@ export default function HomeScreen() {
         <Text style={s.randomButtonText}>Random scenario</Text>
       </TouchableOpacity>
 
+      {/* Voice Chat */}
+      <TouchableOpacity
+        style={[s.voiceButton, { marginHorizontal: 20, marginTop: 10 }]}
+        activeOpacity={0.88}
+        onPress={() => router.push("/voice")}
+      >
+        <Text style={{ fontSize: 17 }}>🎙️</Text>
+        <Text style={s.voiceButtonText}>Talk to AI tutor</Text>
+      </TouchableOpacity>
+
       {/* Level Selector */}
       <View style={s.sectionHeader}>
         <Text style={s.sectionTitle}>Your Level</Text>
@@ -445,6 +455,20 @@ const styles = (colors: ReturnType<typeof useColors>) =>
       fontSize: 15,
       fontFamily: "Inter_600SemiBold",
       color: colors.primary,
+    },
+    voiceButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      borderRadius: colors.radius,
+      paddingVertical: 14,
+      backgroundColor: "#7C3AED",
+    },
+    voiceButtonText: {
+      fontSize: 15,
+      fontFamily: "Inter_600SemiBold",
+      color: "#fff",
     },
     levelRow: {
       flexDirection: "row",

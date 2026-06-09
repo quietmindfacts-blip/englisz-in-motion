@@ -39,6 +39,7 @@ function RootLayoutNav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="session" options={{ headerShown: false }} />
       <Stack.Screen name="category" options={{ headerShown: false }} />
+      <Stack.Screen name="voice" options={{ headerShown: false }} />
     </Stack>
   );
 }

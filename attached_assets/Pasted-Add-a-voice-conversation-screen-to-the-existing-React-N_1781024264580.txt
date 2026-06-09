@@ -1,0 +1,58 @@
+Add a voice conversation screen to the existing React Native/Expo app (English in Motion).
+
+## Feature: Talk to AI Native Speaker (no avatar, voice only)
+
+### Flow:
+User holds button → records voice → Whisper API transcribes → OpenRouter/Gemma responds → ElevenLabs speaks the response
+
+---
+
+## What to build:
+
+### 1. New screen: `VoiceConversationScreen.js`
+- Large animated circle in the center (pulses when recording, different animation when AI is speaking)
+- Press & hold button at the bottom = record
+- Release = send to Whisper
+- Show transcript of what user said (small text below circle)
+- Show AI response text (small text below)
+- Conversation history visible (last 3-4 exchanges as chat bubbles)
+- Language: English only (AI acts as friendly native speaker tutor)
+
+### 2. STT — Whisper API
+- Use `expo-av` to record audio (already likely installed)
+- Record as m4a or wav
+- Send to OpenAI Whisper endpoint:
+  POST https://api.openai.com/v1/audio/transcriptions
+  Headers: Authorization: Bearer OPENAI_API_KEY
+  Body: FormData with file + model: "whisper-1"
+- OPENAI_API_KEY stored in Replit Secrets
+
+### 3. LLM — OpenRouter (existing setup)
+- Use existing OpenRouter API setup
+- System prompt: "You are a friendly native English speaker helping a Polish student practice conversational English. Keep responses short (2-3 sentences max), natural, and conversational. Gently correct mistakes if any."
+- Send conversation history for context
+
+### 4. TTS — ElevenLabs
+- Use ElevenLabs API to convert AI text response to speech
+- Endpoint: POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}
+- Use voice_id: "21m00Tcm4TlvDq8ikWAM" (Rachel — natural female voice)
+- Model: "eleven_multilingual_v2"
+- Save audio response temporarily and play with expo-av
+- ELEVENLABS_API_KEY stored in Replit Secrets
+
+### 5. Navigation
+- Add "Voice Chat" button on Home screen
+- Navigate to VoiceConversationScreen
+
+### 6. States to handle:
+- idle → recording → processing → speaking → idle
+- Show loading spinner during API calls
+- Error handling: if API fails, show toast message
+
+---
+
+## Important:
+- All API keys ONLY from environment variables / Replit Secrets (never hardcode)
+- Keep existing app structure intact
+- expo-av for both recording and playback
+- Test that recording permissions are requested properly on Android
