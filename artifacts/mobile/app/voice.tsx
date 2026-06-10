@@ -18,10 +18,6 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Audio } from "expo-av";
-import {
-  ExpoSpeechRecognitionModule,
-  useSpeechRecognitionEvent,
-} from "expo-speech-recognition";
 import { router } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 
@@ -43,6 +39,25 @@ const STEP_LABEL: Record<ProcessingStep, string> = {
   thinking: "Thinking…",
   synthesizing: "Generating voice…",
 };
+
+type SpeechMod = {
+  ExpoSpeechRecognitionModule: {
+    start: (opts: object) => void;
+    stop: () => void;
+    requestPermissionsAsync: () => Promise<{ granted: boolean }>;
+  };
+  useSpeechRecognitionEvent: (event: string, handler: (e: any) => void) => void;
+};
+
+let _speechMod: SpeechMod | null = null;
+try {
+  _speechMod = require("expo-speech-recognition") as SpeechMod;
+} catch {}
+
+const SpeechModule = _speechMod?.ExpoSpeechRecognitionModule ?? null;
+function useNoopEvent(_event: string, _handler: (e: any) => void) {}
+const useSpeechRecognitionEvent =
+  _speechMod?.useSpeechRecognitionEvent ?? useNoopEvent;
 
 export default function VoiceConversationScreen() {
   const colors = useColors();
@@ -68,7 +83,7 @@ export default function VoiceConversationScreen() {
   useEffect(() => {
     Audio.setAudioModeAsync({ playsInSilentModeIOS: true }).catch(() => {});
     return () => {
-      ExpoSpeechRecognitionModule.stop();
+      SpeechModule?.stop();
       soundRef.current?.unloadAsync().catch(() => {});
     };
   }, []);
@@ -197,8 +212,8 @@ export default function VoiceConversationScreen() {
     [appendMessage]
   );
 
-  useSpeechRecognitionEvent("result", (event) => {
-    const text = event.results[0]?.transcript ?? "";
+  useSpeechRecognitionEvent("result", (event: any) => {
+    const text = event.results?.[0]?.transcript ?? "";
     transcriptRef.current = text;
   });
 
@@ -209,12 +224,9 @@ export default function VoiceConversationScreen() {
     }
   });
 
-  useSpeechRecognitionEvent("error", (event) => {
-    const msg = event.message ?? "Speech recognition error";
-    if (
-      phaseRef.current === "recording" ||
-      phaseRef.current === "processing"
-    ) {
+  useSpeechRecognitionEvent("error", (event: any) => {
+    const msg = (event.message as string | undefined) ?? "Speech recognition error";
+    if (phaseRef.current === "recording" || phaseRef.current === "processing") {
       setErrorMsg(msg);
       setPhase("idle");
       transcriptRef.current = "";
@@ -226,28 +238,31 @@ export default function VoiceConversationScreen() {
     setErrorMsg(null);
     transcriptRef.current = "";
 
+    if (!SpeechModule) {
+      setErrorMsg(
+        "Voice recognition requires a development build — it doesn't work in Expo Go. Build the APK to use this feature."
+      );
+      return;
+    }
+
     await soundRef.current?.stopAsync().catch(() => {});
     await soundRef.current?.unloadAsync().catch(() => {});
     soundRef.current = null;
 
-    const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    const { granted } = await SpeechModule.requestPermissionsAsync();
     if (!granted) {
       setErrorMsg("Microphone permission not granted. Please allow it in settings.");
       return;
     }
 
-    ExpoSpeechRecognitionModule.start({
-      lang: "en-US",
-      continuous: false,
-      interimResults: true,
-    });
+    SpeechModule.start({ lang: "en-US", continuous: false, interimResults: true });
     setPhase("recording");
   }, []);
 
   const handlePressOut = useCallback(() => {
     if (phaseRef.current !== "recording") return;
     setPhase("processing");
-    ExpoSpeechRecognitionModule.stop();
+    SpeechModule?.stop();
   }, []);
 
   const circleColor =
@@ -264,7 +279,6 @@ export default function VoiceConversationScreen() {
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
-
   const visibleMessages = messages.slice(-4);
 
   return (
@@ -277,6 +291,15 @@ export default function VoiceConversationScreen() {
         <Text style={s.navTitle}>Voice Chat</Text>
         <View style={{ width: 36 }} />
       </View>
+
+      {/* Dev-build notice when SpeechModule unavailable */}
+      {!SpeechModule && (
+        <View style={[s.noticeBanner, { backgroundColor: colors.warning + "20" }]}>
+          <Text style={[s.noticeText, { color: colors.warning }]}>
+            🛠️ Voice recognition requires a development build (APK). Navigation and UI work in Expo Go.
+          </Text>
+        </View>
+      )}
 
       {/* Chat history */}
       <ScrollView
@@ -414,6 +437,18 @@ function styles(colors: ReturnType<typeof import("@/hooks/useColors").useColors>
       fontSize: 17,
       fontFamily: "Inter_600SemiBold",
       color: colors.foreground,
+    },
+    noticeBanner: {
+      marginHorizontal: 16,
+      marginTop: 10,
+      borderRadius: 10,
+      padding: 12,
+    },
+    noticeText: {
+      fontSize: 13,
+      fontFamily: "Inter_400Regular",
+      textAlign: "center",
+      lineHeight: 18,
     },
     chatScroll: { flex: 1 },
     chatContent: { padding: 16, gap: 10 },
